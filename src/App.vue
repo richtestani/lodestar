@@ -31,8 +31,7 @@ const navComponent = computed(() => (site.nav.style === 'mega' && ProMegaNav) ? 
 /* The theme itself is loaded in main.js from `theme` in config/site.js.
    overrides.css layers any per-site token tweaks on top of it, then
    base.css adds the structural styles that read those tokens. */
-@import './themes/overrides.css';
-@import './themes/base.css';
+
 @layer theme, base, modules;
 @import './themes/overrides.css' layer(theme);
 @import './themes/base.css' layer(base);
