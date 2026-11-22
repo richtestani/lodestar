@@ -156,6 +156,31 @@ export const page = {
   uses it as the reply-to. Optional fields get an "(optional)" hint. The
   `contact` module takes the same `form` prop, so the same form can also sit
   as a section on any page.
+
+  **Calendar events.** Add a `calendar` key to `form` and the date/time fields
+  become a real calendar event — no backend:
+
+```js
+form: {
+  // …fields with a `date` and a `time` (and optionally an end time)
+  calendar: {
+    title: 'Booking: {name} at {venue}',  // {field} inserts a field's value
+    date: 'date', start: 'time',          // field names; no `start` → all-day
+    duration: 180,                        // minutes — or end: 'endTime'
+    location: '{venue}', description: '{message}',
+    // timezone: 'America/New_York',      // pins the Google link to one zone
+    // status: 'TENTATIVE',               // .ics status (default) or 'CONFIRMED'
+    // notify: false,                     // skip the link in the email
+    // offer: true,                       // show "Add to calendar" after submit
+  },
+}
+```
+
+  The email you receive gets an **Add to calendar** Google Calendar link (one
+  click to drop the request on your calendar). With `offer: true` the visitor's
+  thank-you screen shows Google Calendar and `.ics` buttons — the `.ics` opens in
+  Apple Calendar, Outlook and anything else. Times are wall-clock ("8 PM where
+  the event is"), and an end time earlier than the start rolls past midnight.
 - **`sections`** — a page built from modules, just like the home page. Give it a
   `sections: [...]` array. This is how you make, say, a standalone menu page:
 

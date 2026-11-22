@@ -49,6 +49,11 @@
         <p class="eyebrow">{{ done.eyebrow }}</p>
         <h3 class="h-sub">{{ done.title }}</h3>
         <p class="muted">{{ done.text }}</p>
+        <div v-if="event && calendar?.offer" class="cf-cal">
+          <p class="cf-cal-label">{{ calendar.offerLabel || 'Add it to your calendar' }}</p>
+          <a class="btn btn-ghost" :href="googleCalendarUrl(event)" target="_blank" rel="noopener">Google Calendar</a>
+          <button type="button" class="btn btn-ghost" @click="downloadIcs(event, icsName)">Apple / Outlook (.ics)</button>
+        </div>
       </div>
     </template>
   </div>
@@ -73,8 +78,17 @@
 //   (select: strings or { label, value }), min/max, autocomplete, value (initial).
 //
 // Keep a field named `email` — Formspree uses it as the reply-to address.
+//
+// `calendar` (optional) turns the date/time fields into a calendar event —
+// see ./calendarEvent.js for the full shape. On submit the email gets an
+// "Add to calendar" Google link (notify: false to skip), and with
+// offer: true the thank-you screen shows Google + .ics buttons:
+//
+//   calendar: { title: 'Booking: {venue}', date: 'date', start: 'time',
+//               duration: 180, location: '{venue}', description: '{message}' }
 import { computed, reactive, ref, useId } from 'vue'
 import { site } from '@/site.config.js'
+import { buildEvent, googleCalendarUrl, downloadIcs } from './calendarEvent.js'
 
 const DEFAULT_FIELDS = [
   { name: 'name',    label: 'Name',    type: 'text',     placeholder: 'Your name',        required: true, autocomplete: 'name' },
@@ -89,6 +103,7 @@ const props = defineProps({
   subject:     { type: String, default: '' },         // sent as Formspree's _subject (email subject line)
   submitLabel: { type: String, default: 'Send message' },
   success:     { type: Object, default: () => ({}) },  // { eyebrow, title, text } — omitted keys keep the default
+  calendar:    { type: Object, default: null },        // see calendarEvent.js — date/time fields → calendar event
 })
 
 const uid = useId()
@@ -110,6 +125,8 @@ const submitted = ref(false)
 const sending   = ref(false)
 const error     = ref('')
 const honeypot  = ref('')
+const event     = ref(null)
+const icsName   = computed(() => `${(event.value?.title || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event'}.ics`)
 
 async function handleSubmit() {
   error.value = ''
@@ -123,6 +140,10 @@ async function handleSubmit() {
     payload[f.name] = f.type === 'checkbox' ? (v ? 'Yes' : 'No') : v
   }
   if (props.subject) payload._subject = props.subject
+  event.value = props.calendar ? buildEvent(props.calendar, payload) : null
+  if (event.value && props.calendar.notify !== false) {
+    payload[props.calendar.notifyLabel || 'Add to calendar'] = googleCalendarUrl(event.value)
+  }
   payload._gotcha = honeypot.value
   try {
     const res = await fetch(url.value, {
@@ -166,6 +187,8 @@ async function handleSubmit() {
 .cf-hint code { background: var(--surface); padding: 1px 5px; border-radius: 4px; }
 .cf-done { text-align: center; padding: 2rem 0; }
 .cf-done .h-sub { margin: 0.6rem 0; }
+.cf-cal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 1.4rem; }
+.cf-cal-label { flex-basis: 100%; margin: 0; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--primary); }
 
 /* Honeypot — kept in the layout but off-screen (display:none gets skipped by some bots). */
 .cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

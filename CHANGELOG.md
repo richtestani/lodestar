@@ -8,6 +8,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **Calendar events from form pages.** A `form.calendar` config turns a
+  form's date/time fields into an event: the submission email carries an
+  "Add to calendar" Google Calendar link, and `offer: true` gives the visitor
+  Google Calendar + `.ics` buttons on the thank-you screen. Supports `{field}`
+  templates, all-day events, end time or duration, and past-midnight end times.
+  New `components/ui/calendarEvent.js`.
 - **Formatted text in config.** Titles, subtitles, CTA/contact text and
   `body` paragraphs take inline markdown: `**bold**`, `*italic*`, `` `code` ``,
   `[links](/about)` and `==highlight==` (accent color, for two-tone titles via
