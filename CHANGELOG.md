@@ -14,6 +14,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   Google Calendar + `.ics` buttons on the thank-you screen. Supports `{field}`
   templates, all-day events, end time or duration, and past-midnight end times.
   New `components/ui/calendarEvent.js`.
+- **Google Calendar endpoint for form events.** `calendar.endpoint` points a
+  form at `deploy/google-calendar.gs`, an Apps Script web app that creates
+  each submission's event on your Google Calendar. `calendar.includeIcs` adds a
+  "Send me a calendar invite" checkbox (`includeIcsLabel` to reword it); when
+  ticked, the visitor is added as a guest and Google sends them a real invite.
+  The script validates dates, caps submissions per hour and honors the
+  honeypot.
 - **Formatted text in config.** Titles, subtitles, CTA/contact text and
   `body` paragraphs take inline markdown: `**bold**`, `*italic*`, `` `code` ``,
   `[links](/about)` and `==highlight==` (accent color, for two-tone titles via

@@ -13,7 +13,18 @@
 //     description: '{message}',
 //     timezone:    'America/New_York', // optional — Google link only (see below)
 //     status:      'TENTATIVE', // .ics STATUS: TENTATIVE (default) · CONFIRMED
+//
+//     endpoint:    'https://script.google.com/macros/s/…/exec', // optional — see below
+//     includeIcs:  true,        // show the visitor a "Send me a calendar invite" checkbox
+//     includeIcsLabel: 'Send me a calendar invite',
 //   }
+//
+// endpoint — the URL of deploy/google-calendar.gs deployed as an Apps Script
+// web app. Each submission then creates the event on your Google Calendar
+// (Formspree still sends the email). With includeIcs, a visitor who ticks the
+// box is added as a guest, so Google emails them a real invite (Accept /
+// Decline, and it updates if you reschedule). With includeIcs but no
+// endpoint, ticking the box shows them Google + .ics buttons after submit.
 //
 // Times are "floating" wall-clock times: 8:00 PM means 8:00 PM local to
 // whoever opens the event, which suits in-person, single-location events.
@@ -72,6 +83,32 @@ export function buildEvent(cfg = {}, data = {}) {
 const fmtDate = dt => `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}`
 const fmtLocal = dt => `${fmtDate(dt)}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`
 const fmt = (dt, allDay) => (allDay ? fmtDate(dt) : fmtLocal(dt))
+
+// The event as plain strings for the Apps Script endpoint — wall-clock
+// 'YYYY-MM-DDTHH:mm' (or 'YYYY-MM-DD' for all-day), read in `timezone` or
+// the script's own time zone.
+export function serializeEvent(ev) {
+  const d = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`
+  const t = dt => (ev.allDay ? d(dt) : `${d(dt)}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`)
+  const { title, location, description, timezone, status, allDay } = ev
+  return { title, location, description, timezone, status, allDay, start: t(ev.start), end: t(ev.end) }
+}
+
+// Fire-and-forget POST to the Apps Script web app. text/plain + no-cors
+// skips the CORS preflight Apps Script can't answer; the response is opaque,
+// so a calendar hiccup never blocks the form's own success.
+export async function sendToCalendar(endpoint, body) {
+  try {
+    await fetch(endpoint, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+    })
+    return true
+  } catch {
+    return false
+  }
+}
 
 export function googleCalendarUrl(ev) {
   const q = new URLSearchParams({

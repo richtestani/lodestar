@@ -181,6 +181,28 @@ form: {
   thank-you screen shows Google Calendar and `.ics` buttons — the `.ics` opens in
   Apple Calendar, Outlook and anything else. Times are wall-clock ("8 PM where
   the event is"), and an end time earlier than the start rolls past midnight.
+
+  **Real Google Calendar events and invites.** The link above still needs a
+  click. To have each submission land on your Google Calendar by itself, deploy
+  `deploy/google-calendar.gs` as an Apps Script web app (setup steps are at the
+  top of the file, about 10 minutes) and add its URL:
+
+```js
+calendar: {
+  // …title, date, start, duration…
+  endpoint: 'https://script.google.com/macros/s/…/exec',
+  includeIcs: true,                        // show "Send me a calendar invite"
+  // includeIcsLabel: 'Email me an invite', // the checkbox's text
+}
+```
+
+  Formspree still sends the email; the script creates the event on your
+  calendar (grey while `status` is `TENTATIVE`). With `includeIcs`, a visitor
+  who ticks the box is added as a guest, so Google sends them a genuine invite
+  with Accept / Decline that updates if you reschedule. The email notes
+  whether they asked for one. Leave out `contact.formspree` and the script is
+  the whole submission. With `includeIcs` but no `endpoint`, ticking the box
+  shows the visitor Google Calendar and `.ics` buttons after submitting.
 - **`sections`** — a page built from modules, just like the home page. Give it a
   `sections: [...]` array. This is how you make, say, a standalone menu page:
 

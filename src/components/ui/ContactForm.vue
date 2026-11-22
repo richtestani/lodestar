@@ -39,9 +39,16 @@
           v-model="honeypot" type="text" name="_gotcha"
           class="cf-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
+        <div v-if="calendar?.includeIcs" class="cf-row is-check">
+          <label class="cf-check">
+            <input :id="`cf-${uid}-_invite`" v-model="wantsInvite" type="checkbox" />
+            <span>{{ calendar.includeIcsLabel || 'Send me a calendar invite' }}</span>
+          </label>
+        </div>
+
         <p v-if="error" class="cf-error">{{ error }}</p>
         <button type="submit" class="btn cf-submit" :disabled="sending">{{ sending ? 'Sending…' : submitLabel }}</button>
-        <p v-if="!url" class="cf-hint">Add your Formspree endpoint in <code>config/site.js</code> → <code>contact.formspree</code> (or this form's own <code>endpoint</code>) to enable sending.</p>
+        <p v-if="!url && !calendar?.endpoint" class="cf-hint">Add your Formspree endpoint in <code>config/site.js</code> → <code>contact.formspree</code> (or this form's own <code>endpoint</code>) to enable sending.</p>
       </form>
     </template>
     <template v-else>
@@ -49,7 +56,7 @@
         <p class="eyebrow">{{ done.eyebrow }}</p>
         <h3 class="h-sub">{{ done.title }}</h3>
         <p class="muted">{{ done.text }}</p>
-        <div v-if="event && calendar?.offer" class="cf-cal">
+        <div v-if="event && showOffer" class="cf-cal">
           <p class="cf-cal-label">{{ calendar.offerLabel || 'Add it to your calendar' }}</p>
           <a class="btn btn-ghost" :href="googleCalendarUrl(event)" target="_blank" rel="noopener">Google Calendar</a>
           <button type="button" class="btn btn-ghost" @click="downloadIcs(event, icsName)">Apple / Outlook (.ics)</button>
@@ -86,9 +93,13 @@
 //
 //   calendar: { title: 'Booking: {venue}', date: 'date', start: 'time',
 //               duration: 180, location: '{venue}', description: '{message}' }
+//
+// Add `endpoint` (an Apps Script web app — deploy/google-calendar.gs) to
+// create the event on your Google Calendar, and `includeIcs: true` to let
+// the visitor tick "Send me a calendar invite" (they're added as a guest).
 import { computed, reactive, ref, useId } from 'vue'
 import { site } from '@/site.config.js'
-import { buildEvent, googleCalendarUrl, downloadIcs } from './calendarEvent.js'
+import { buildEvent, googleCalendarUrl, downloadIcs, serializeEvent, sendToCalendar } from './calendarEvent.js'
 
 const DEFAULT_FIELDS = [
   { name: 'name',    label: 'Name',    type: 'text',     placeholder: 'Your name',        required: true, autocomplete: 'name' },
@@ -126,13 +137,19 @@ const sending   = ref(false)
 const error     = ref('')
 const honeypot  = ref('')
 const event     = ref(null)
+const wantsInvite = ref(false)
+// Buttons on the thank-you screen: always with `offer`, or when the visitor
+// asked for an invite and there's no endpoint to send a real one.
+const showOffer = computed(() => !!props.calendar?.offer ||
+  (wantsInvite.value && !!props.calendar?.includeIcs && !props.calendar?.endpoint))
 const icsName   = computed(() => `${(event.value?.title || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event'}.ics`)
 
 async function handleSubmit() {
   error.value = ''
   // Bot trap: a real user never fills this. Fake success so the bot moves on.
   if (honeypot.value) { submitted.value = true; return }
-  if (!url.value) { error.value = 'No form endpoint configured yet.'; return }
+  const calUrl = props.calendar?.endpoint || ''
+  if (!url.value && !calUrl) { error.value = 'No form endpoint configured yet.'; return }
   sending.value = true
   const payload = {}
   for (const f of list.value) {
@@ -144,14 +161,32 @@ async function handleSubmit() {
   if (event.value && props.calendar.notify !== false) {
     payload[props.calendar.notifyLabel || 'Add to calendar'] = googleCalendarUrl(event.value)
   }
+  if (props.calendar?.includeIcs) payload['Calendar invite requested'] = wantsInvite.value ? 'Yes' : 'No'
   payload._gotcha = honeypot.value
+  const toCalendar = () => (calUrl && event.value
+    ? sendToCalendar(calUrl, {
+        event: serializeEvent(event.value),
+        guest: wantsInvite.value ? (payload.email || '') : '',
+        guestName: payload.name || '',
+        _gotcha: honeypot.value,
+      })
+    : Promise.resolve())
+
+  // Calendar only (no Formspree): the Apps Script is the whole submission.
+  if (!url.value) {
+    if (!event.value) { sending.value = false; error.value = 'Please choose a date.'; return }
+    await toCalendar()
+    sending.value = false
+    submitted.value = true
+    return
+  }
   try {
     const res = await fetch(url.value, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
     })
-    if (res.ok) submitted.value = true
+    if (res.ok) { await toCalendar(); submitted.value = true }
     else {
       const data = await res.json().catch(() => ({}))
       error.value = data?.errors?.[0]?.message || 'Something went wrong. Please try again.'
