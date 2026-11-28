@@ -1,4 +1,4 @@
-# Lodestar — client-site starter kit
+# LodeStar — client-site starter kit
 
 A reusable Vue 3 + Vite template for spinning up client marketing sites fast.
 One command stamps out a new project with a theme, navigation, pages, and a
