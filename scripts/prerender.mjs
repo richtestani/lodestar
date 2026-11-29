@@ -274,14 +274,22 @@ async function validateModules(site, baseManifest) {
     : []
 
   const usedModules = new Set()
-  for (const s of site.homeSections || []) usedModules.add(s.module)
+  // a section's before/after slots hold section entries too
+  const add = (s) => {
+    usedModules.add(s.module)
+    for (const slot of ['before', 'after']) {
+      const items = s[slot]
+      for (const t of Array.isArray(items) ? items : items ? [items] : []) add(t)
+    }
+  }
+  for (const s of site.homeSections || []) add(s)
   for (const p of site.pages || []) {
-    for (const s of p.sections || []) usedModules.add(s.module)
-    for (const s of p.indexSections || []) usedModules.add(s.module)
-    for (const s of p.itemSections || []) usedModules.add(s.module)
+    for (const s of p.sections || []) add(s)
+    for (const s of p.indexSections || []) add(s)
+    for (const s of p.itemSections || []) add(s)
     for (const row of p.rows || []) {
       for (const col of row.columns || [{ modules: row.modules || [] }]) {
-        for (const s of col.modules || []) usedModules.add(s.module)
+        for (const s of col.modules || []) add(s)
       }
     }
   }

@@ -8,6 +8,23 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **`before` / `after` on every section entry.** Siblings of `module`,
+  holding section entries of their own (an array, or one entry). They
+  render just ahead of / behind the module, outside it. A module can opt
+  in to rendering `after` inside its own container with
+  `defineOptions({ lodestarSlots: ['after'] })` and a
+  `<slot name="after" />`; the config is the same either way. One level
+  deep — slot modules don't get slots. Build-time module validation walks
+  into slots too.
+- **`strip` module** — a thin row of short uppercase labels (pillars,
+  trust points), with `justify` (between/even/center/start) and `divider`
+  (top/bottom/both/none). Inherits surrounding text/border tokens, so it
+  works inside dark heroes.
+- `chartHero` (pro) renders `after` inside the hero, pinned to the bottom
+  and aligned to its container.
+- **Site templates.** Setup now asks which template to start from
+   (`--template <name>` skips the question). `standard` is the existing
+   flow. New **`service`** template: a long-scroll home page (stacked hero
 - **Calendar events from form pages.** A `form.calendar` config turns a
   form's date/time fields into an event: the submission email carries an
   "Add to calendar" Google Calendar link, and `offer: true` gives the visitor

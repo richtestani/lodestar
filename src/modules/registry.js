@@ -30,6 +30,7 @@ import CollectionGridModule from './CollectionGridModule.vue'
 import ItemHeroModule       from './ItemHeroModule.vue'
 import ItemDetailModule     from './ItemDetailModule.vue'
 import ContentModule        from './ContentModule.vue'
+import StripModule          from './StripModule.vue'
 import MediaModule          from './MediaModule.vue'
 
 // structural, non-content modules — see note above
@@ -54,6 +55,7 @@ const baseModuleRegistry = {
   itemHero:       ItemHeroModule,
   itemDetail:     ItemDetailModule,
   content:        ContentModule,
+  strip:          StripModule,
   media:          MediaModule,
 
   // structural — see note above
