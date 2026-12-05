@@ -5,6 +5,7 @@
         <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
         <RichText as="h2" class="h-title" :text="title" />
       </div>
+      <div :id="pager.id" class="cg-list">
       <div v-for="g in groups" :key="g.key ?? '_all'" class="cg-group">
         <h3 v-if="g.key" class="cg-group-heading">{{ g.key }}</h3>
         <div class="cg-grid">
@@ -13,6 +14,7 @@
             :key="it.slug"
             :to="`/${collectionSlug}/${it.slug}`"
             class="cg-card"
+            data-pager-item
           >
             <div v-if="it.image" class="cg-media">
               <img :src="asset(it.image)" :alt="it.name" loading="lazy" />
@@ -25,6 +27,8 @@
           </RouterLink>
         </div>
       </div>
+      </div>
+      <Pagination :pager="pager" />
     </div>
   </section>
 </template>
@@ -43,8 +47,15 @@ import RichText from '../components/prose/RichText.vue'
 // sort alphabetically by default; pass `groupOrder` to pin a specific
 // order instead (e.g. merchandising order rather than A–Z). Items
 // missing the field land in an "Other" group.
+//
+// Long collections: set `pageSize` to split the list — `pagination`
+// picks numbered pages (default, ?page=2 in the URL), a "Load more"
+// button ('more') or endless scrolling ('endless'). With groupBy, each
+// page is grouped on its own.
 import { computed } from 'vue'
 import { asset } from '@/composables/useAssets.js'
+import { usePagination } from '@/composables/usePagination.js'
+import Pagination from '@/components/ui/Pagination.vue'
 
 const props = defineProps({
   eyebrow: String,
@@ -53,12 +64,19 @@ const props = defineProps({
   collectionSlug: { type: String, default: '' },    // from context
   groupBy: { type: String, default: '' },           // e.g. 'category', 'author' — a field name on your items
   groupOrder: { type: Array, default: () => [] },   // optional explicit order; default is alphabetical
+  pageSize: { type: Number, default: 0 },           // items per page; 0 = show everything
+  pagination: { type: String, default: 'pages' },   // 'pages' | 'more' | 'endless'
+  pageParam: { type: String, default: 'page' },     // URL key for 'pages' — change it if two lists share a page
+})
+
+const pager = usePagination(() => props.items, {
+  mode: () => props.pagination, pageSize: () => props.pageSize, param: () => props.pageParam,
 })
 
 const groups = computed(() => {
-  if (!props.groupBy) return [{ key: null, items: props.items }]
+  if (!props.groupBy) return [{ key: null, items: pager.visible }]
   const map = new Map()
-  for (const it of props.items) {
+  for (const it of pager.visible) {
     const key = it[props.groupBy] || 'Other'
     if (!map.has(key)) map.set(key, [])
     map.get(key).push(it)

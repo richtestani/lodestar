@@ -394,6 +394,65 @@ only; the pro mega nav doesn't read it.
 **Flush rows.** On a `rows` page, `flush: true` on a row removes the gap below
 it, so full-width section modules stack edge to edge like on the home page.
 
+### Pagination
+
+Long lists can be split three ways: numbered pages, a "Load more"
+button, or endless scrolling. `collectionGrid` takes it as props:
+
+```js
+{ module: 'collectionGrid', props: { title: 'Shop', pageSize: 12, pagination: 'pages' } }
+```
+
+- `pagination: 'pages'` (default): `‹ Previous 1 2 3 … 9 Next ›`, with
+  the page in the URL (`/shop?page=3`). Reload, Back and shared links
+  land on the same page. Changing page scrolls to the top of the list,
+  below the nav. On a phone it collapses to `Previous 3 / 9 Next`.
+- `'more'`: a "Load more" button that adds the next `pageSize` items.
+- `'endless'`: loads the next batch as the visitor nears the end. The
+  button stays as a fallback for keyboard users.
+- `pageSize: 0` (default) shows everything. Two paginated lists on one
+  page need different `pageParam`s (`'page'` by default).
+
+Both pieces work in any module or view:
+
+```vue
+<script setup>
+import { usePagination } from '@/composables/usePagination.js'
+import Pagination from '@/components/ui/Pagination.vue'
+
+const pager = usePagination(() => props.items, { mode: 'pages', pageSize: 12 })
+</script>
+
+<template>
+  <ul :id="pager.id">
+    <li v-for="it in pager.visible" :key="it.slug">…</li>
+  </ul>
+  <Pagination :pager="pager" />
+</template>
+```
+
+`usePagination(items, { mode, pageSize, param, id, autoLoads })` returns
+`visible`, `page`, `pageCount`, `total`, `start`/`end`, `hasMore`,
+`goTo(n)`, `next()`, `prev()`, `more()` and `reset()` (call it when a
+search or filter changes the list). Every option can be a value, a ref
+or a getter, so module props pass straight through. `autoLoads` caps
+endless loading so the footer stays reachable.
+
+`<Pagination>` takes `siblings` (page numbers either side of the
+current one, 1), `align` (`center` · `start` · `between`),
+`showStatus`, and the text: `prevLabel`, `nextLabel`, `pageLabel`,
+`moreLabel`, `statusFormat` (`'Showing {start}–{end} of {total}'`;
+also `{page}`, `{pages}`).
+
+Accessibility: page numbers are real links with `aria-current="page"`.
+After a page change or "Load more", focus moves to the list, or to the
+first new item, so screen readers hear the change. Mark items
+`data-pager-item` when they sit inside groups or wrappers. The status
+line is announced politely.
+
+Prerendering builds the first page only. Endless loading never runs
+while prerendering.
+
 ## Premium add-ons
 
 Advanced modules and nav styles (parallax sections, the full mega-nav, and

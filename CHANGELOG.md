@@ -8,6 +8,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **Pagination** for any list: `usePagination()` (composables) and
+  `<Pagination>` (components/ui). Numbered pages with the page in the
+  URL (`?page=3`, scrolls to the list, collapses to "3 / 9" on phones),
+  a "Load more" button, or endless scrolling with a button fallback and
+  an optional cap. Focus follows the change for screen readers.
+- `collectionGrid` takes `pageSize`, `pagination` ('pages' | 'more' |
+  'endless') and `pageParam`. Off by default (`pageSize: 0`).
 - **`before` / `after` on every section entry.** Siblings of `module`,
   holding section entries of their own (an array, or one entry). They
   render just ahead of / behind the module, outside it. A module can opt
