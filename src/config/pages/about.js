@@ -7,7 +7,7 @@
 // is the order of the nav's auto-derived links (unless config/nav.js
 // sets nav.links by hand).
 //
-// view: 'page' | 'contact' | 'rows' | 'collection'
+// view: 'page' | 'contact' | 'rows' | 'collection' | 'blog'
 //   'page'       → prose: { eyebrow, title, body: [...], cta, images, media }  (this file)
 //   'contact'    → a form page. No extra keys → the standard contact form.
 //                  Optional: eyebrow, title, intro, and form: { fields,
@@ -23,6 +23,7 @@
 //   Any other view name (a typo, or the old 'sections') renders a blank
 //   page with no error, so check the spelling if a page comes up empty.
 //   'collection' → a listing + one page per item — see config/pages/shop.js
+//   'blog'       → posts from Markdown files — see config/pages/blog.js
 //
 // seo (optional) → { title, description }; omit to fall back to
 // `${name}${seo.titleSuffix}` / `seo.defaultDescription` (site.js).

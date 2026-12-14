@@ -294,6 +294,40 @@ all, so the URL behaves like any other unknown path. To add docs later, drop a
 `.md` file in `src/content/docs/`. Docs pages are prerendered and listed in the
 sitemap like every other page.
 
+## Blog (optional)
+
+A `view: 'blog'` page (see `src/config/pages/blog.js`) lists posts at `/blog`
+and gives each one a page at `/blog/<file-name>`. Posts are Markdown files in
+`src/content/blog/`, newest first, with frontmatter:
+
+```md
+---
+title: How I rebuilt a WordPress site in Vue
+date: 2026-12-14
+description: One or two sentences for the listing, search results and link previews.
+image: cover.jpg        # optional, from src/assets/images/
+draft: true             # optional
+---
+```
+
+**Renaming it.** `folder` defaults to the page's `slug`, so `slug: 'notes'`
+moves the section to `/notes` and reads `src/content/notes/`. To change the URL
+but keep the folder, also set `folder: 'blog'`. The nav label is `name`.
+
+**Drafts and scheduled posts.** A post with `draft: true`, or a `date` still in
+the future, shows in `npm run dev` with a badge so you can preview it, but the
+build leaves it out completely: no listing entry, no page, and none of its text
+in the bundle. Dates without a time mean midnight local time on the machine
+that builds; add a time (`2026-12-20 09:00`) or an offset
+(`2026-12-20T09:00-05:00`) to be exact. A scheduled post goes live with the
+**first build after its date**, so if you post ahead, rebuild on a schedule
+(for example a daily scheduled job on Forge that runs `npm run build`).
+
+The build also writes an RSS feed at `/blog/feed.xml` (needs `VITE_SITE_URL`)
+and links it from every page, and lists each post in the sitemap. Options on the
+page: `eyebrow`, `title`, `intro`, `perPage` (default 10), `readingTime: false`,
+`backLabel`, `empty`, `seo`, `showInNav`.
+
 ## Themes
 
 Four token-based base styles. A theme is just a set of CSS variables in

@@ -400,6 +400,15 @@ async function main() {
   }
   const docs        = await askYN('Include a documentation section?', false)
 
+  if (!AUTO) {
+    log(`\n${C.c}Blog${C.r}`)
+    log(`${C.dim}  Each Markdown file in src/content/blog/ becomes a post at /blog/<file-name>,`)
+    log(`  listed newest first at /blog. Posts marked \`draft: true\` or dated in the future`)
+    log(`  only show in dev until they're published. Rename the section (e.g. /notes) in`)
+    log(`  config/pages/blog.js. Skip it and you can add one later.${C.r}`)
+  }
+  const blog        = await askYN('Include a blog?', false)
+
   let modules = RECOMMENDED[theme]
   if (!tpl && !AUTO && !await askYN(`Use the recommended home sections for "${theme}" (${RECOMMENDED[theme].join(', ')})?`, true)) {
     log(`\nAvailable modules: ${ALL_MODULES.join(', ')}`)
@@ -414,7 +423,7 @@ async function main() {
   const formspree = await ask('Formspree endpoint (optional)', '')
   const siteUrl   = (await ask('Production site URL (e.g. https://acmestudio.com)', 'https://example.com')).replace(/\/+$/, '')
 
-  const answers = { projectName, brandName, tagline, theme, navStyle, logoName, logoDisplay, about, contactPage, docs, modules, email, phone, address, formspree, siteUrl }
+  const answers = { projectName, brandName, tagline, theme, navStyle, logoName, logoDisplay, about, contactPage, docs, blog, modules, email, phone, address, formspree, siteUrl }
 
   // Write everything
   const dest = path.resolve(TEMPLATE_DIR, '..', projectName)
@@ -433,6 +442,16 @@ async function main() {
     eyebrow:'Our story', title:`About ${brandName}`,
     body:['Tell your story here. Where you started, what you believe, who you serve.','A second paragraph keeps it human. Edit freely in config/pages/about.js.'],
     cta:{ label:'Get in touch', to:'/contact' } } })
+  // the blog page keeps the template's commented file, with generic copy
+  if (blog) {
+    const tplBlog = fs.readFileSync(path.join(TEMPLATE_DIR, 'src/config/pages/blog.js'), 'utf8')
+      .replace(/eyebrow: '[^']*'/, "eyebrow: 'Blog'")
+      .replace(/title: '[^']*'/, "title: 'Notes & ==ideas=='")
+      .replace(/intro: '[^']*'/, "intro: 'Thoughts, updates and lessons learned.'")
+      .replace(/description: '[^']*'/, `description: 'News and notes from ${brandName.replace(/'/g, "\\'")}.'`)
+    const at = contactPage ? pages.findIndex(p => p.slug === 'contact') : pages.length
+    pages.splice(at < 0 ? pages.length : at, 0, { slug: 'blog', name: 'Blog', view: 'blog', file: tplBlog })
+  }
   if (contactPage) pages.push({ slug:'contact', name:'Contact', view:'contact' })
 
   const cfgDir = path.join(dest, 'src/config')
@@ -443,7 +462,7 @@ async function main() {
   fs.rmSync(path.join(cfgDir, 'pages'), { recursive: true, force: true })
   fs.mkdirSync(path.join(cfgDir, 'pages'))
   const pageEntries = pages.map(p => ({ slug: p.slug, varName: p.slug.replace(/-(\w)/g, (_, c) => c.toUpperCase()) + 'Page' }))
-  for (const p of pages) fs.writeFileSync(path.join(cfgDir, 'pages', `${p.slug}.js`), genPageJs(p))
+  for (const p of pages) fs.writeFileSync(path.join(cfgDir, 'pages', `${p.slug}.js`), p.file || genPageJs(p))
   fs.writeFileSync(path.join(cfgDir, 'index.js'), genIndexJs(pageEntries))
 
   // optional accent override — the theme itself is picked by `theme` in
@@ -470,6 +489,14 @@ async function main() {
   if (!docs) {
     for (const f of fs.readdirSync(docsDir)) if (f.endsWith('.md')) fs.rmSync(path.join(docsDir, f))
     fs.writeFileSync(path.join(docsDir, '.gitkeep'), '')
+  }
+
+  // blog — the template ships two sample posts. No blog: remove them
+  // (a folder with no blog page in config/pages/ is simply unused).
+  const blogDir = path.join(dest, 'src/content/blog')
+  if (!blog && fs.existsSync(blogDir)) {
+    for (const f of fs.readdirSync(blogDir)) if (f.endsWith('.md')) fs.rmSync(path.join(blogDir, f))
+    fs.writeFileSync(path.join(blogDir, '.gitkeep'), '')
   }
 
   // index.html — title + description (fonts are injected at dev/build
@@ -509,6 +536,11 @@ async function main() {
         `(\`title:\` and \`order:\` in its frontmatter). Replace the placeholders with real ones.\n\n`
       : `To add a docs section later, put a Markdown file in **src/content/docs/**; ` +
         `it becomes /docs/<file-name> and /docs appears automatically.\n\n`) +
+    (blog
+      ? `Blog posts live in **src/content/blog/**: each .md file is a post at /blog/<file-name> ` +
+        `(\`title:\`, \`date:\` and \`description:\` in its frontmatter). \`draft: true\` or a future ` +
+        `date keeps a post out of the build until it's published. Settings are in **src/config/pages/blog.js**.\n\n`
+      : '') +
     `## Build & deploy\n\n\`\`\`\nnpm run build   # outputs to /public\n\`\`\`\n\n` +
     `Upload /public to your host. For SPA routing, copy **deploy/.htaccess** (Apache/Bluehost) ` +
     `into the web root, or use the Nginx rule in **deploy/nginx.conf.txt** (Forge/Vultr).\n\n` +
@@ -518,7 +550,7 @@ async function main() {
 
   rl?.close()
   log(`\n${C.g}✓ Done.${C.r}\n`)
-  log(`${C.b}${projectName}${C.r} created${tpl ? ` from the ${C.b}${tpl.name}${C.r} template` : ''} with the ${C.b}${theme}${C.r} theme, ${C.b}${navStyle}${C.r} nav, ${homeSections.length} home sections, ${pages.length} other page${pages.length === 1 ? '' : 's'}${docs ? ', and a /docs section' : ''}.\n`)
+  log(`${C.b}${projectName}${C.r} created${tpl ? ` from the ${C.b}${tpl.name}${C.r} template` : ''} with the ${C.b}${theme}${C.r} theme, ${C.b}${navStyle}${C.r} nav, ${homeSections.length} home sections, ${pages.length} other page${pages.length === 1 ? '' : 's'}${docs ? ', a /docs section' : ''}${blog ? ', a blog' : ''}.\n`)
   log('Next:')
   log(`  ${C.c}cd ../${projectName}${C.r}`)
   log(`  ${C.c}npm install${C.r}`)

@@ -11,6 +11,9 @@
 //                  CollectionItemView (one item, e.g. /shop/:itemSlug) —
 //                  two routes from one page entry. See config/pages/
 //                  for the shape (indexSections/itemSections/items).
+//   'blog'       → BlogView (index, e.g. /blog) + BlogPostView (one post,
+//                  e.g. /blog/:postSlug). Posts are .md files in
+//                  src/content/<folder>/ — see config/pages/blog.js.
 // Docs (/docs/*) are generated separately from src/docs/registry.js,
 // not from site.pages — see docRoutes below.
 // History mode needs the .htaccess (Apache) or Nginx try_files
@@ -28,6 +31,10 @@ import PageView           from '@/views/PageView.vue'
 import RowsPageView       from '@/views/RowsPageView.vue'
 import CollectionView     from '@/views/CollectionView.vue'
 import CollectionItemView from '@/views/CollectionItemView.vue'
+import BlogView           from '@/views/BlogView.vue'
+import BlogPostView       from '@/views/BlogPostView.vue'
+import { posts as blogPosts } from 'virtual:lodestar-blog'
+import { folderFor } from '@/blog/core.js'
 import NotFoundView       from '@/views/NotFoundView.vue'
 import { docsRegistry } from '@/docs/registry'
 import DocLayout from '@/layouts/DocLayout.vue'
@@ -58,6 +65,14 @@ for (const page of site.pages) {
       name: name + '-item',
       component: CollectionItemView,
       props: route => ({ page, itemSlug: route.params.itemSlug }),
+    })
+  } else if (page.view === 'blog') {
+    routes.push({ path: '/' + page.slug, name, component: BlogView, props: { page } })
+    routes.push({
+      path: '/' + page.slug + '/:postSlug',
+      name: name + '-post',
+      component: BlogPostView,
+      props: route => ({ page, postSlug: route.params.postSlug }),
     })
   } else {
     routes.push({ path: '/' + page.slug, name, component: viewMap[page.view] || PageView, props: propsFor(page) })
@@ -128,6 +143,13 @@ router.afterEach(to => {
     return
   }
   const routeName = String(to.name || '')
+  if (routeName.endsWith('-post')) {
+    const blog = site.pages.find(p => (p.slug || 'home') === routeName.slice(0, -5) && p.view === 'blog')
+    const post = blog && (blogPosts[folderFor(blog)] || []).find(p => p.slug === to.params.postSlug)
+    // no post → BlogPostView shows Not Found and sets its SEO
+    if (post) applySeo({ slug: `${blog.slug}/${post.slug}`, name: post.title, seo: { description: post.description } })
+    return
+  }
   if (routeName.endsWith('-item')) {
     const collection = site.pages.find(p => (p.slug || 'home') === routeName.slice(0, -5) && p.view === 'collection')
     const item = collection?.items?.find(i => i.slug === to.params.itemSlug)

@@ -72,6 +72,40 @@ function writeSeoFiles(routes) {
   }
 }
 
+// ── RSS feed per blog: public/<slug>/feed.xml ──────────────
+// Feed readers need absolute links, so this needs VITE_SITE_URL. Every
+// prerendered page also gets a <link rel="alternate"> pointing at it, so
+// browsers and readers can find the feed from any page.
+let HEAD_EXTRA = ''
+function writeFeeds(blogs, site) {
+  const siteUrl = (readEnv(mode).VITE_SITE_URL || '').replace(/\/+$/, '')
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  for (const { page, posts, held } of blogs) {
+    const note = held ? ` ${C.dim}(${held} draft/scheduled post${held === 1 ? '' : 's'} held back)${C.r}` : ''
+    if (!siteUrl) {
+      log(`${C.y}!${C.r} Skipping /${page.slug}/feed.xml — set VITE_SITE_URL in .env.${mode} to enable it.${note}`)
+      continue
+    }
+    const title = `${page.name}${site.brand?.name ? ' — ' + site.brand.name : ''}`
+    const items = posts.map(p => {
+      const url = `${siteUrl}/${page.slug}/${p.slug}`
+      const date = p.date ? new Date(String(p.date).length === 10 ? p.date + 'T12:00:00' : p.date) : null
+      return `    <item>\n      <title>${esc(p.title)}</title>\n      <link>${url}</link>\n      <guid>${url}</guid>\n` +
+        (date && !isNaN(date) ? `      <pubDate>${date.toUTCString()}</pubDate>\n` : '') +
+        (p.description ? `      <description>${esc(p.description)}</description>\n` : '') + `    </item>`
+    }).join('\n')
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n` +
+      `    <title>${esc(title)}</title>\n    <link>${siteUrl}/${page.slug}</link>\n` +
+      `    <description>${esc(page.seo?.description || page.intro || title)}</description>\n` +
+      `    <atom:link href="${siteUrl}/${page.slug}/feed.xml" rel="self" type="application/rss+xml" />\n` +
+      (items ? items + '\n' : '') + `  </channel>\n</rss>\n`
+    fs.mkdirSync(path.join(OUT_DIR, page.slug), { recursive: true })
+    fs.writeFileSync(path.join(OUT_DIR, page.slug, 'feed.xml'), xml)
+    HEAD_EXTRA += `<link rel="alternate" type="application/rss+xml" title="${esc(title)}" href="/${page.slug}/feed.xml">`
+    log(`${C.g}✓${C.r} public/${page.slug}/feed.xml ${C.dim}(${posts.length} post${posts.length === 1 ? '' : 's'})${C.r}${note}`)
+  }
+}
+
 // ── minimal static file server for the built /public dir ──
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
@@ -235,7 +269,7 @@ async function prerenderRoutes(routes, baseUrl) {
         ? path.join(OUT_DIR, 'index.html')
         : path.join(OUT_DIR, route.replace(/^\//, ''), 'index.html')
       fs.mkdirSync(path.dirname(outPath), { recursive: true })
-      fs.writeFileSync(outPath, html)
+      fs.writeFileSync(outPath, HEAD_EXTRA && !html.includes(HEAD_EXTRA) ? html.replace('</head>', HEAD_EXTRA + '</head>') : html)
       log(`${C.g}✓${C.r} ${label} ${C.dim}→ ${path.relative(ROOT, outPath)}${C.r}`)
     }
 
@@ -390,12 +424,27 @@ async function main() {
   if (fs.existsSync(docsDir)) {
     for (const f of fs.readdirSync(docsDir).sort()) if (f.endsWith('.md')) rawRoutes.push(`/docs/${f.slice(0, -3)}`)
   }
+  // Blogs: one page per published post in src/content/<folder>/. Drafts and
+  // future-dated posts were left out of the bundle by vite-plugin-blog.mjs,
+  // and the same rules (src/blog/core.js) leave them out here.
+  const blog = await import(pathToFileURL(path.join(ROOT, 'src/blog/core.js')))
+  const blogs = []
+  for (const p of site.pages) {
+    if (p.view !== 'blog') continue
+    const dir = path.join(ROOT, 'src/content', blog.folderFor(p))
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.md')) : []
+    const all = files.map(f => blog.postFromFile(f, fs.readFileSync(path.join(dir, f), 'utf8')))
+    const posts = blog.sortPosts(all.filter(x => !blog.hiddenReason(x)))
+    blogs.push({ page: p, posts, held: all.length - posts.length })
+    for (const post of posts) rawRoutes.push(`/${p.slug}/${post.slug}`)
+  }
   const routes = [...new Set(rawRoutes)]
 
   log(`\n${C.b}✶ Lodestar${C.r} — prerender ${C.dim}(${mode})${C.r}\n`)
 
   await validateModules(site, manifest)
   writeSeoFiles(routes)
+  writeFeeds(blogs, site)
 
   // Fallback 404.html: a copy of the plain app shell, written before any
   // prerendering so it's always there. Real routes then still load if

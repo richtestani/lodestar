@@ -7,17 +7,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
-### Fixed
-- **`overrides.css` had no effect.** The active theme loaded outside any cascade
-  layer, and unlayered CSS always beats layered CSS, so the theme won over
-  `overrides.css` (in `@layer theme`) no matter what. The theme plugin now
-  wraps the theme in `@layer theme` too, so overrides win as documented.
-- **Footer text on dark themes** was nearly invisible (Pulse: 1.3:1 contrast).
-  The footer now takes its text color from the optional `--on-dark` token
-  (already used by dark feature sections), falling back to `--bg`, so light
-  themes are unchanged. Pulse sets `--on-dark`; documented in `_tokens.css`.
-
 ### Added
+- **Blog.** A `view: 'blog'` page lists Markdown posts from
+  `src/content/<folder>/` (folder defaults to the slug, so the section can be
+  renamed) with pagination, reading time, newer/older links, per-post SEO, an
+  RSS feed and sitemap entries. Drafts and future-dated posts show in dev with
+  a badge and are left out of the build entirely. `setup.mjs` asks whether a
+  site needs one.
 - **Theme editor** at `/__theme` in dev: edit the active theme's color
   tokens live against the real site, check contrast, and save the changes to
   `src/themes/overrides.css` (`scripts/vite-plugin-theme-editor.mjs`).
@@ -217,8 +213,26 @@ Features: more row content, cards rows and a dark tone
   `points` and `cta` per item) and a `surface` prop.
 - `nav.cta: { label, to }` — a button after the nav links.
 - `flush: true` on a `rows`-page row removes the gap below it.
+- `src/themes/active.css` is now `src/themes/overrides.css` and holds only
+  per-site token tweaks (setup's accent override goes here). It's layered
+  on top of the active theme and stays put when you switch.
+  **Existing sites:** set `theme` in `config/site.js` to the theme your
+  `active.css` imported, move any `:root` overrides from `active.css` into
+  `overrides.css`, and copy over `scripts/vite-plugin-theme.mjs`,
+  `src/themes/registry.js`, and the changes to `vite.config.js`, `main.js`
+  and `App.vue`. For the Not Found page, copy `NotFoundView.vue`, the
+  router/`useSeo.js`/`prerender.mjs` changes and the new `deploy/` files;
+  `notFound` in `site.js` is optional (the view has defaults).
 
 ### Fixed
+- **`overrides.css` had no effect.** The active theme loaded outside any cascade
+  layer, and unlayered CSS always beats layered CSS, so the theme won over
+  `overrides.css` (in `@layer theme`) no matter what. The theme plugin now
+  wraps the theme in `@layer theme` too, so overrides win as documented.
+- **Footer text on dark themes** was nearly invisible (Pulse: 1.3:1 contrast).
+  The footer now takes its text color from the optional `--on-dark` token
+  (already used by dark feature sections), falling back to `--bg`, so light
+  themes are unchanged. Pulse sets `--on-dark`; documented in `_tokens.css`.
 - **Prerender no longer fails on requests that never finish.** Each page waits
   for the app to render, then up to 5s for the network to go quiet. Stuck
   requests are named once and the page is saved anyway. Previously one slow
@@ -313,8 +327,6 @@ Features: more row content, cards rows and a dark tone
   `deploy/.htaccess` and `deploy/nginx.conf.txt` serve it with a real 404
   status instead of sending every unknown URL to the app. Each keeps the
   old SPA fallback commented out for hosts where prerendering can't run.
-
-### Fixed
 - The `centered` nav style showed its links on the left; the rule pushing
   them right was outranked by the base nav rule. They now sit on the right.
 - `theme` in `config/site.js` now actually controls the theme. Previously
@@ -328,18 +340,6 @@ Features: more row content, cards rows and a dark tone
 - Unknown URLs silently redirected to the home page (with a 200 status).
   They now show the Not Found page.
 - Docs pages weren't prerendered or included in `sitemap.xml`; they are now.
-
-### Changed
-- `src/themes/active.css` is now `src/themes/overrides.css` and holds only
-  per-site token tweaks (setup's accent override goes here). It's layered
-  on top of the active theme and stays put when you switch.
-  **Existing sites:** set `theme` in `config/site.js` to the theme your
-  `active.css` imported, move any `:root` overrides from `active.css` into
-  `overrides.css`, and copy over `scripts/vite-plugin-theme.mjs`,
-  `src/themes/registry.js`, and the changes to `vite.config.js`, `main.js`
-  and `App.vue`. For the Not Found page, copy `NotFoundView.vue`, the
-  router/`useSeo.js`/`prerender.mjs` changes and the new `deploy/` files;
-  `notFound` in `site.js` is optional (the view has defaults).
 
 ## [0.4.0] — 2026-08-23
 

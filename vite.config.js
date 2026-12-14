@@ -4,6 +4,7 @@ import svgLoader from 'vite-svg-loader'
 import { imagetools } from 'vite-imagetools'
 import lodestarTheme from './scripts/vite-plugin-theme.mjs'
 import lodestarThemeEditor from './scripts/vite-plugin-theme-editor.mjs'
+import lodestarBlog from './scripts/vite-plugin-blog.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
 import Markdown from 'unplugin-vue-markdown/vite'
@@ -30,6 +31,7 @@ export default defineConfig({
 	  imagetools(), // build-time resizing for srcset() in composables/useAssets.js
 	  lodestarTheme(), // theme + fonts come from `theme` in src/config/site.js
 	  lodestarThemeEditor(), // dev only: live color editor at /__theme
+	  lodestarBlog(), // posts for 'blog' pages, from src/content/<folder>/*.md
   ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
