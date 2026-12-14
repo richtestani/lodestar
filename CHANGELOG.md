@@ -17,6 +17,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 - **Theme editor** at `/__theme` in dev: edit the active theme's color
   tokens live against the real site, check contrast, and save the changes to
   `src/themes/overrides.css` (`scripts/vite-plugin-theme-editor.mjs`).
+- **Palette generator** in the theme editor: Shuffle builds a light or dark
+  palette around `--primary` with contrast-checked text and accents; per-color
+  locks and a back button.
 - **Pagination** for any list: `usePagination()` (composables) and
   `<Pagination>` (components/ui). Numbered pages with the page in the
   URL (`?page=3`, scrolls to the list, collapses to "3 / 9" on phones),

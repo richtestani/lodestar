@@ -50,7 +50,7 @@
   .group h2 { font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-muted); }
   .group .note { font-size: 11.5px; color: var(--ui-muted); margin-top: 2px; }
 
-  .row { display: grid; grid-template-columns: 34px 1fr 26px; gap: 10px; align-items: center; padding: 7px 0; position: relative; }
+  .row { display: grid; grid-template-columns: 34px 1fr 24px 26px; gap: 10px; align-items: center; padding: 7px 0; position: relative; }
   .row + .row { border-top: 1px solid var(--ui-line); }
   .swatch {
     width: 34px; height: 34px; border-radius: 7px; border: 1px solid var(--ui-line); position: relative; overflow: hidden;
@@ -75,6 +75,16 @@
   .val.invalid { border-color: var(--ui-bad); }
   .reset { border: 0; background: none; border-radius: 5px; width: 26px; height: 26px; color: var(--ui-muted); visibility: hidden; }
   .row.overridden .reset, .row.dirty .reset { visibility: visible; }
+  .lock { border: 0; background: none; border-radius: 5px; width: 24px; height: 26px; padding: 0; color: var(--ui-muted); opacity: 0.35; display: grid; place-items: center; }
+  .lock svg { width: 13px; height: 13px; }
+  .row:hover .lock, .lock:focus-visible { opacity: 0.8; }
+  .lock:hover { background: var(--ui-hover); opacity: 1; }
+  .row.locked .lock { opacity: 1; color: var(--ui-accent); }
+  .lock:disabled { cursor: default; background: none; }
+  .gen { display: flex; gap: 6px; margin-top: 8px; align-items: stretch; }
+  .gen .seg button { padding: 5px 10px; }
+  .gen #shuffle { flex: 1; }
+  .gen .btn { padding: 5px 10px; }
   .reset:hover { background: var(--ui-hover); color: var(--ui-text); }
 
   .contrast { padding: 14px 16px 0; }
@@ -105,13 +115,13 @@
   .stage.framed { padding: 16px; }
   .stage.framed iframe { border-radius: 8px; box-shadow: 0 0 0 1px var(--ui-line), 0 8px 30px rgba(0,0,0,0.12); flex: none; }
 
-  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--ui-text); color: var(--ui-panel); padding: 8px 14px; border-radius: 8px; font-weight: 550; transition: 0.2s; pointer-events: none; }
+  .toast { max-width: min(520px, calc(100vw - 32px)); text-align: center; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--ui-text); color: var(--ui-panel); padding: 8px 14px; border-radius: 8px; font-weight: 550; transition: 0.2s; pointer-events: none; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
 
   @media (max-width: 760px) {
     body { grid-template-columns: 1fr; grid-template-rows: 55vh 45vh; }
     aside { order: 2; border-right: 0; border-top: 1px solid var(--ui-line); }
-    .seg { display: none; }
+    .bar .seg { display: none; }
   }
 </style>
 </head>
@@ -124,6 +134,13 @@
       <button class="btn primary" id="save" disabled title="Write changes to src/themes/overrides.css (⌘S / Ctrl+S)">Save</button>
       <button class="btn" id="copy" title="Copy a :root block with everything that differs from the theme">Copy CSS</button>
       <button class="btn" id="discard" disabled title="Go back to what's saved">Discard</button>
+    </div>
+    <div class="gen">
+      <div class="seg" id="genMode" title="Kind of palette to build">
+        <button data-m="light" aria-pressed="true">Light</button><button data-m="dark" aria-pressed="false">Dark</button>
+      </div>
+      <button class="btn" id="shuffle" title="New palette built around Primary. Locked colors stay put.">Shuffle from Primary</button>
+      <button class="btn" id="back" disabled title="Previous palette">↶</button>
     </div>
   </div>
   <div class="legend"><span><i class="dot o"></i>differs from theme</span><span><i class="dot d"></i>unsaved</span></div>
@@ -218,6 +235,7 @@ async function load(keepEdits = false) {
   if (!keepEdits || themeChanged) current = { ...saved }
   else for (const t of tokens) if (!(t.name in current)) current[t.name] = saved[t.name]
   $('themeName').textContent = S.theme + '.css'
+  if (!keepEdits || themeChanged) setTimeout(() => setMode(lum(resolve('bg')) < 0.2 ? 'dark' : 'light'))
   render(other)
   apply()
   refresh()
@@ -255,6 +273,7 @@ function row(t) {
       <input class="val" spellcheck="false" autocomplete="off" aria-label="--${t.name}"
         placeholder="${t.follows ? (t.follows === 'transparent' ? 'empty = transparent' : `follows --${t.follows}`) : ''}" title="--${t.name}">
     </div>
+    <button class="lock" aria-pressed="false"></button>
     <button class="reset" title="Reset to the theme's value">↺</button>`
   const picker = el.querySelector('input[type=color]')
   const text = el.querySelector('.val')
@@ -274,6 +293,20 @@ function row(t) {
   text.addEventListener('blur', () => { text.classList.remove('invalid'); text.value = current[t.name] })
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter') text.blur() })
   el.querySelector('.reset').addEventListener('click', () => set(t.name, themeValue(t.name), true))
+  const lock = el.querySelector('.lock')
+  if (t.name === 'primary') {
+    lock.disabled = true; lock.title = 'Shuffle builds everything around Primary, so it never changes'
+    el.classList.add('locked'); lock.innerHTML = LOCK_ICON
+  } else if (GENERATED.has(t.name)) {
+    const sync = () => {
+      const on = locked.has(t.name)
+      el.classList.toggle('locked', on); lock.setAttribute('aria-pressed', on)
+      lock.innerHTML = on ? LOCK_ICON : UNLOCK_ICON
+      lock.title = on ? 'Locked: Shuffle keeps this color' : 'Lock so Shuffle keeps this color'
+    }
+    lock.addEventListener('click', () => { locked.has(t.name) ? locked.delete(t.name) : locked.add(t.name); sync() })
+    sync()
+  } else lock.style.visibility = 'hidden'
   rows[t.name] = { el, picker, text, swatch: el.querySelector('.swatch i') }
   return el
 }
@@ -386,6 +419,120 @@ function refresh() {
   $('discard').disabled = !n
 }
 
+// ---------- palette generator ----------
+// Builds a whole palette around --primary: neutrals tinted toward the brand
+// hue, text pushed until it clears WCAG, brand accents lifted where the raw
+// primary would be too faint. Locked rows are read, never written.
+const GENERATED = new Set(['bg', 'surface', 'surface-2', 'border', 'text', 'text-muted', 'primary-2', 'on-primary',
+  'label-color', 'highlight-color', 'logo-color', 'footer-accent', 'nav-hover-text', 'nav-hover-bg', 'on-dark'])
+const LOCK_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" stroke="none"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>'
+const UNLOCK_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 5.8-1"/></svg>'
+const locked = new Set()
+const history = []
+let genMode = 'light'
+
+// OKLCH <-> sRGB (Björn Ottosson's OKLab)
+const lin = (c) => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+const unlin = (c) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)
+function toOklch({ r, g, b }) {
+  const R = lin(r), G = lin(g), B = lin(b)
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
+  const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+  const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+  return { L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, C: Math.hypot(A, Bb), H: (Math.atan2(Bb, A) * 180 / Math.PI + 360) % 360 }
+}
+// lightness clamped; chroma pulled in until the color fits in sRGB
+function oklch(L, C, H) {
+  L = Math.min(1, Math.max(0, L))
+  for (let c = Math.max(0, C); ; c *= 0.9) {
+    const a = c * Math.cos(H * Math.PI / 180), b = c * Math.sin(H * Math.PI / 180)
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
+    if (c < 0.0005 || rgb.every(v => v > -0.0005 && v < 1.0005)) {
+      const [r, g, bl] = rgb.map(v => Math.round(Math.min(255, Math.max(0, unlin(Math.min(1, Math.max(0, v)))))))
+      return { r, g, b: bl, a: 1 }
+    }
+  }
+}
+const cr = (x, y) => { const [a, b] = [lum(x), lum(y)].sort((p, q) => q - p); return (a + 0.05) / (b + 0.05) }
+// walk lightness away from the backgrounds until every one clears `target`
+function reach(L, C, H, against, target) {
+  const dir = lum(against[0]) > 0.18 ? -1 : 1
+  let col = oklch(L, C, H)
+  for (let i = 0; i < 100 && against.some(bg => cr(col, bg) < target); i++) col = oklch(L += dir * 0.01, C, H)
+  return col
+}
+const rand = (a, b) => a + Math.random() * (b - a)
+const pick = (...xs) => xs[Math.floor(Math.random() * xs.length)]
+
+function generate() {
+  const seed = resolve('primary')
+  const P = toOklch(seed)
+  const out = {}
+  const put = (n, v) => { if (!locked.has(n) && rows[n]) out[n] = v }
+  const get = (n) => (out[n] && typeof out[n] === 'object') ? out[n] : over(resolve(n), { r: 255, g: 255, b: 255, a: 1 })
+  const nH = (P.H + rand(-25, 25) + 360) % 360           // neutral hue: the brand's, nudged warmer/cooler
+  const tint = P.C < 0.03 ? rand(0, 0.006) : rand(0.004, 0.018) // a gray brand gets near-neutral grays
+
+  if (genMode === 'light') {
+    const bgL = rand(0.965, 0.993)
+    put('bg', oklch(bgL, tint, nH))
+    const sf = pick('white', 'lift', 'band')
+    put('surface', sf === 'white' ? oklch(1, 0, 0) : sf === 'lift' ? oklch(Math.min(1, bgL + 0.02), tint * 0.5, nH) : oklch(bgL - rand(0.02, 0.035), tint * 1.3, nH))
+    put('surface-2', oklch(rand(0.17, 0.27), tint * 2.2, nH))
+    put('text', reach(rand(0.15, 0.24), tint * 1.6, nH, [get('bg'), get('surface')], 7))
+    put('text-muted', reach(rand(0.5, 0.56), tint * 1.8, nH, [get('bg'), get('surface')], 4.6))
+    put('border', oklch(lum(get('bg')) > 0.5 ? toOklch(get('bg')).L - rand(0.06, 0.09) : bgL - 0.075, tint * 1.3, nH))
+    put('primary-2', oklch(P.L < 0.35 ? P.L + 0.1 : P.L - 0.09, P.C * 1.05, P.H))
+    put('on-dark', '')
+  } else {
+    const bgL = rand(0.14, 0.2)
+    put('bg', oklch(bgL, tint * 1.8, nH))
+    put('surface', oklch(bgL + rand(0.03, 0.06), tint * 2, nH))
+    put('surface-2', oklch(Math.max(0.08, bgL - rand(0.03, 0.05)), tint * 2, nH))
+    put('text', reach(rand(0.93, 0.97), tint * 0.8, nH, [get('bg'), get('surface')], 7))
+    put('text-muted', reach(rand(0.68, 0.74), tint * 1.4, nH, [get('bg'), get('surface')], 4.6))
+    put('border', oklch(toOklch(get('bg')).L + rand(0.09, 0.13), tint * 2, nH))
+    put('primary-2', oklch(P.L > 0.82 ? P.L - 0.1 : P.L + 0.08, P.C, P.H))
+    put('on-dark', get('text'))   // footer + dark sections read --on-dark; --bg is dark here
+  }
+  // button text: whichever end of the neutral scale reads best on the brand
+  // (tinted ends first; pure white/black only if the tint costs the AA pass)
+  const inks = [oklch(0.99, tint * 0.4, nH), oklch(0.17, tint * 1.5, nH), oklch(1, 0, 0), oklch(0, 0, 0)]
+  const ink = inks.find(c => cr(c, seed) >= 4.5) || inks.reduce((x, y) => cr(y, seed) > cr(x, seed) ? y : x)
+  put('on-primary', ink)
+
+  // brand as text: keep the real primary where it's readable, else a lifted copy
+  const bg = get('bg'), s2 = get('surface-2')
+  const brandText = cr(seed, bg) >= 4.5 ? '' : reach(P.L, P.C, P.H, [bg], 4.5)
+  for (const n of ['label-color', 'highlight-color', 'logo-color', 'nav-hover-text']) put(n, brandText)
+  put('footer-accent', cr(seed, s2) >= 4.5 ? '' : reach(P.L, P.C, P.H, [s2], 4.5))
+  put('nav-hover-bg', '')
+
+  history.push({ ...current })
+  if (history.length > 50) history.shift()
+  for (const [n, v] of Object.entries(out)) current[n] = typeof v === 'object' ? toHex(v) : v
+  apply(); refresh()
+  $('back').disabled = false
+  if (!locked.has('on-primary') && cr(ink, seed) < 4.5) toast('Heads up: no text color reaches 4.5:1 on this Primary, so button text will be weak')
+  else if (cr(seed, bg) < 4.5) toast(`Heads up: Primary is ${cr(seed, bg).toFixed(1)}:1 on this background. Links and outline buttons use it, so try a ${lum(bg) < 0.2 ? 'lighter' : 'darker'} shade.`, 5000)
+}
+
+$('shuffle').onclick = generate
+$('back').onclick = () => {
+  if (!history.length) return
+  current = history.pop(); apply(); refresh()
+  $('back').disabled = !history.length
+}
+const setMode = (m) => { genMode = m; for (const b of $('genMode').children) b.setAttribute('aria-pressed', b.dataset.m === m) }
+$('genMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m) })
+
 // ---------- actions ----------
 async function save() {
   if (!dirtyCount()) return
@@ -427,9 +574,9 @@ cmp.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter')
 cmp.addEventListener('keyup', () => hold(false))
 
 let toastTimer
-function toast(msg) {
+function toast(msg, ms = 1800) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show')
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800)
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms)
 }
 
 // ---------- page + viewport ----------

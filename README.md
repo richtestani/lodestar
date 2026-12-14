@@ -331,7 +331,10 @@ differs from the theme into a marked block at the end of `overrides.css`, so
 the theme file is never touched. Also in the editor: page path and
 Full/Desktop/Tablet/Phone widths, **Hold to compare** against the theme's
 original colors, **Copy CSS** for the `:root` block, and WCAG contrast
-ratios for the pairs the site actually uses. It's served by
+ratios for the pairs the site actually uses. **Shuffle from Primary** builds a whole
+light or dark palette around your brand color: neutrals tinted toward its
+hue, text and accents adjusted until they pass contrast. Lock any color to
+keep it through shuffles; ↶ steps back. It's served by
 `scripts/vite-plugin-theme-editor.mjs` and doesn't exist in builds.
 
 To make your own theme, copy a theme file, change the tokens listed in
