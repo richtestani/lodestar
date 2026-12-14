@@ -73,10 +73,10 @@ const logoVars  = {
 </script>
 
 <style scoped>
-#app-footer { background: var(--surface-2); color: var(--bg); border-top: 1px solid var(--border); padding-block: clamp(2.5rem, 6vw, 4rem) 2rem; }
-/* surface-2 is a dark panel in light themes and a deep panel in dark themes;
-   pull text/links from a readable contrast against it. */
-#app-footer, #app-footer a { color: color-mix(in srgb, var(--bg) 88%, var(--text)); }
+#app-footer { background: var(--surface-2); color: var(--on-dark, var(--bg)); border-top: 1px solid var(--border); padding-block: clamp(2.5rem, 6vw, 4rem) 2rem; }
+/* surface-2 is dark in every theme. Light themes read fine with --bg as the
+   text color; dark themes (where --bg is dark too) set --on-dark instead. */
+#app-footer, #app-footer a { color: color-mix(in srgb, var(--on-dark, var(--bg)) 88%, var(--text)); }
 
 .footer-grid { display: grid; grid-template-columns: 2fr repeat(var(--footer-cols, 2), 1fr); gap: 2.5rem; margin-bottom: 2.5rem; }
 .footer-logo { display: inline-flex; align-items: center; gap: 0.8rem; margin-bottom: 0.9rem; font-family: var(--font-display); font-size: 1.1rem; font-weight: var(--logo-weight, 600); letter-spacing: var(--logo-tracking, 0.12em); }

@@ -30,6 +30,9 @@
      --logo-color       text-logo color              (var(--primary))
      --footer-accent    footer headings + link hover (var(--primary)); set it
                         when --primary is too dark to read on --surface-2
+     --on-dark          text on --surface-2: footer (var(--bg)) and dark
+                        feature sections (#f3f4f6); a dark theme MUST set
+                        it, since its --bg is dark too
    ============================================================ */
 
 /* _tokens.css — add alongside your other :root tokens */

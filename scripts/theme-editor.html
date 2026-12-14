@@ -172,6 +172,7 @@ const GROUPS = [
     { name: 'footer-accent', label: 'Footer accent', hint: 'footer headings, hovers', follows: 'primary' },
     { name: 'nav-hover-text', label: 'Nav hover text', follows: 'primary' },
     { name: 'nav-hover-bg', label: 'Nav hover background', follows: 'transparent' },
+    { name: 'on-dark', label: 'On dark', hint: 'footer text; set it on dark themes', follows: 'bg' },
   ]},
 ]
 // [foreground, background, label] — what the site actually puts on what
@@ -183,7 +184,7 @@ const PAIRS = [
   ['primary', 'bg', 'Links, ghost buttons'],
   ['label-color', 'bg', 'Labels'],
   // AppFooter.vue mixes its text color; mirror it so the number is honest
-  ['color-mix(in srgb, var(--bg) 88%, var(--text))', 'surface-2', 'Footer text', 'footer text on --surface-2'],
+  ['color-mix(in srgb, var(--on-dark, var(--bg)) 88%, var(--text))', 'surface-2', 'Footer text', 'footer text on --surface-2'],
   ['footer-accent', 'surface-2', 'Footer accent'],
 ]
 const COLORISH = /^(#[0-9a-f]{3,8}|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(|transparent$|currentcolor$|white$|black$)/i

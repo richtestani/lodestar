@@ -11,6 +11,7 @@
   --primary-2:  #00c8e0;
   --on-primary: #0a0d16;
   --border:     rgba(140, 160, 220, 0.16);
+  --on-dark:    #e8edf6;   /* text on --surface-2 (footer, dark sections); --bg is dark here */
 
   --font-display: 'Space Grotesk', sans-serif;
   --font-body:    'Inter', sans-serif;

@@ -7,6 +7,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Fixed
+- **Footer text on dark themes** was nearly invisible (Pulse: 1.3:1 contrast).
+  The footer now takes its text color from the optional `--on-dark` token
+  (already used by dark feature sections), falling back to `--bg`, so light
+  themes are unchanged. Pulse sets `--on-dark`; documented in `_tokens.css`.
+
 ### Added
 - **Theme editor** at `/__theme` in dev: edit the active theme's color
   tokens live against the real site, check contrast, and save the changes to
