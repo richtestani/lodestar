@@ -8,6 +8,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Fixed
+- **`overrides.css` had no effect.** The active theme loaded outside any cascade
+  layer, and unlayered CSS always beats layered CSS, so the theme won over
+  `overrides.css` (in `@layer theme`) no matter what. The theme plugin now
+  wraps the theme in `@layer theme` too, so overrides win as documented.
 - **Footer text on dark themes** was nearly invisible (Pulse: 1.3:1 contrast).
   The footer now takes its text color from the optional `--on-dark` token
   (already used by dark feature sections), falling back to `--bg`, so light

@@ -10,6 +10,7 @@
 //     theme and fonts, no restart needed
 //   • a theme name with no matching .css file stops the build (and
 //     shows the error overlay in dev) instead of silently doing nothing
+//   • the theme is wrapped in @layer theme so overrides.css can win
 // ============================================================
 import fs from 'node:fs'
 import path from 'node:path'
@@ -63,6 +64,8 @@ export default function lodestarTheme() {
 
   return {
     name: 'lodestar-theme',
+    // 'pre' so the transform below sees the raw theme CSS before Vite's own CSS plugins
+    enforce: 'pre',
 
     configResolved(config) {
       root = config.root
@@ -83,6 +86,15 @@ export default function lodestarTheme() {
       if (id !== VIRTUAL_ID) return null
       if (problem) throw new Error(`[lodestar] ${problem}`)
       return themeFile(theme)
+    },
+
+    // Put the theme's tokens in the `theme` cascade layer, the same layer
+    // App.vue puts overrides.css in. Left unlayered, the theme would beat
+    // every layered rule, so overrides.css could never change a token.
+    // Inside one layer, the later file wins: theme (main.js) then overrides.
+    transform(code, id) {
+      if (!theme || problem || id.split('?')[0] !== themeFile(theme)) return null
+      return { code: `@layer theme {\n${code}\n}\n`, map: null }
     },
 
     async transformIndexHtml(html) {
