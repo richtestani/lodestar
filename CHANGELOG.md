@@ -8,6 +8,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **Theme editor** at `/__theme` in dev: edit the active theme's color
+  tokens live against the real site, check contrast, and save the changes to
+  `src/themes/overrides.css` (`scripts/vite-plugin-theme-editor.mjs`).
 - **Pagination** for any list: `usePagination()` (composables) and
   `<Pagination>` (components/ui). Numbered pages with the page in the
   URL (`?page=3`, scrolls to the list, collapses to "3 / 9" on phones),

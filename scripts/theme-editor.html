@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lodestar theme editor</title>
+<!-- Served by scripts/vite-plugin-theme-editor.mjs at /__theme (dev only). -->
+<style>
+  :root {
+    --ui-bg: #f4f4f5; --ui-panel: #ffffff; --ui-text: #18181b; --ui-muted: #71717a;
+    --ui-line: #e4e4e7; --ui-field: #fafafa; --ui-accent: #2e3bd0; --ui-on-accent: #fff;
+    --ui-dirty: #d97706; --ui-ok: #15803d; --ui-bad: #b91c1c; --ui-hover: #f4f4f5;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ui-bg: #0c0c0e; --ui-panel: #17171a; --ui-text: #ececef; --ui-muted: #9a9aa3;
+      --ui-line: #2a2a2f; --ui-field: #111113; --ui-accent: #7c87ff; --ui-on-accent: #0c0c0e;
+      --ui-dirty: #f59e0b; --ui-ok: #4ade80; --ui-bad: #f87171; --ui-hover: #202024;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ui-text);
+    background: var(--ui-bg); display: grid; grid-template-columns: 340px 1fr; overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---------- sidebar ---------- */
+  aside { background: var(--ui-panel); border-right: 1px solid var(--ui-line); display: flex; flex-direction: column; min-height: 0; }
+  .head { padding: 14px 16px 12px; border-bottom: 1px solid var(--ui-line); }
+  .title { display: flex; align-items: baseline; gap: 8px; }
+  .title h1 { font-size: 14px; font-weight: 650; }
+  .theme-name { font-family: var(--mono); font-size: 11.5px; color: var(--ui-muted); }
+  .status { margin-top: 2px; font-size: 12px; color: var(--ui-muted); min-height: 17px; }
+  .status.dirty { color: var(--ui-dirty); }
+  .status.err { color: var(--ui-bad); }
+  .actions { display: flex; gap: 6px; margin-top: 10px; }
+  .btn { border: 1px solid var(--ui-line); background: var(--ui-panel); border-radius: 6px; padding: 6px 10px; font-weight: 550; }
+  .btn:hover:not(:disabled) { background: var(--ui-hover); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.primary { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); flex: 1; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--ui-accent); }
+
+  .scroll { overflow-y: auto; flex: 1; padding-bottom: 24px; }
+  .group { padding: 14px 16px 4px; }
+  .group h2 { font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-muted); }
+  .group .note { font-size: 11.5px; color: var(--ui-muted); margin-top: 2px; }
+
+  .row { display: grid; grid-template-columns: 34px 1fr 26px; gap: 10px; align-items: center; padding: 7px 0; position: relative; }
+  .row + .row { border-top: 1px solid var(--ui-line); }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 7px; border: 1px solid var(--ui-line); position: relative; overflow: hidden;
+    background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%), linear-gradient(45deg, #ccc 25%, #fff 25%, #fff 75%, #ccc 75%);
+    background-size: 10px 10px; background-position: 0 0, 5px 5px;
+  }
+  .swatch i { position: absolute; inset: 0; }
+  .swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+  .swatch:focus-within { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+  .meta { min-width: 0; }
+  .label { display: flex; align-items: center; gap: 6px; font-weight: 550; white-space: nowrap; }
+  .label small { min-width: 0; font-weight: 400; color: var(--ui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .row.overridden .dot { background: var(--ui-accent); }
+  .row.dirty .dot { background: var(--ui-dirty); }
+  .val {
+    margin-top: 3px; width: 100%; font: 12px var(--mono); color: var(--ui-text); background: var(--ui-field);
+    border: 1px solid var(--ui-line); border-radius: 5px; padding: 4px 6px;
+  }
+  .val::placeholder { color: var(--ui-muted); }
+  .val:focus { outline: none; border-color: var(--ui-accent); }
+  .val.invalid { border-color: var(--ui-bad); }
+  .reset { border: 0; background: none; border-radius: 5px; width: 26px; height: 26px; color: var(--ui-muted); visibility: hidden; }
+  .row.overridden .reset, .row.dirty .reset { visibility: visible; }
+  .reset:hover { background: var(--ui-hover); color: var(--ui-text); }
+
+  .contrast { padding: 14px 16px 0; }
+  .contrast h2 { font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-muted); margin-bottom: 6px; }
+  .pair { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; }
+  .chip { width: 34px; height: 24px; border-radius: 5px; border: 1px solid var(--ui-line); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+  .pair .name { font-size: 12px; }
+  .pair .name small { display: block; color: var(--ui-muted); font: 10.5px var(--mono); }
+  .ratio { font: 600 12px var(--mono); text-align: right; }
+  .ratio b { display: block; font: 600 10px system-ui, sans-serif; letter-spacing: 0.04em; }
+  .ratio.ok b { color: var(--ui-ok); } .ratio.mid b { color: var(--ui-dirty); } .ratio.bad b { color: var(--ui-bad); }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--ui-muted); padding: 10px 16px 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .dot.o { background: var(--ui-accent); } .legend .dot.d { background: var(--ui-dirty); }
+
+  /* ---------- preview ---------- */
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-line); }
+  .path { flex: 1; display: flex; align-items: center; min-width: 0; border: 1px solid var(--ui-line); border-radius: 6px; background: var(--ui-field); padding-left: 8px; }
+  .path span { color: var(--ui-muted); font: 12px var(--mono); white-space: nowrap; }
+  .path input { flex: 1; min-width: 0; border: 0; background: none; font: 12px var(--mono); color: var(--ui-text); padding: 6px 8px 6px 0; outline: none; }
+  .seg { display: flex; border: 1px solid var(--ui-line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; background: none; padding: 6px 9px; font-size: 12px; }
+  .seg button + button { border-left: 1px solid var(--ui-line); }
+  .seg button[aria-pressed="true"] { background: var(--ui-text); color: var(--ui-panel); }
+  .stage { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; background: var(--ui-bg); }
+  .stage iframe { border: 0; background: #fff; width: 100%; height: 100%; display: block; transition: width 0.2s; }
+  .stage.framed { padding: 16px; }
+  .stage.framed iframe { border-radius: 8px; box-shadow: 0 0 0 1px var(--ui-line), 0 8px 30px rgba(0,0,0,0.12); flex: none; }
+
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--ui-text); color: var(--ui-panel); padding: 8px 14px; border-radius: 8px; font-weight: 550; transition: 0.2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 55vh 45vh; }
+    aside { order: 2; border-right: 0; border-top: 1px solid var(--ui-line); }
+    .seg { display: none; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="head">
+    <div class="title"><h1>Theme colors</h1><span class="theme-name" id="themeName"></span></div>
+    <div class="status" id="status">Loading…</div>
+    <div class="actions">
+      <button class="btn primary" id="save" disabled title="Write changes to src/themes/overrides.css (⌘S / Ctrl+S)">Save</button>
+      <button class="btn" id="copy" title="Copy a :root block with everything that differs from the theme">Copy CSS</button>
+      <button class="btn" id="discard" disabled title="Go back to what's saved">Discard</button>
+    </div>
+  </div>
+  <div class="legend"><span><i class="dot o"></i>differs from theme</span><span><i class="dot d"></i>unsaved</span></div>
+  <div class="scroll" id="groups"></div>
+</aside>
+
+<main>
+  <div class="bar">
+    <label class="path" title="Page to preview"><span id="origin"></span><input id="path" value="/" spellcheck="false" autocomplete="off"></label>
+    <div class="seg" id="sizes">
+      <button data-w="" aria-pressed="true" title="Fill the window">Full</button>
+      <button data-w="1280" title="1280px">Desktop</button>
+      <button data-w="820" title="820px">Tablet</button>
+      <button data-w="390" title="390px">Phone</button>
+    </div>
+    <button class="btn" id="compare" title="Hold to show the theme's original colors">Hold to compare</button>
+    <button class="btn" id="open" title="Open this page in a new tab (without your unsaved edits)">↗</button>
+  </div>
+  <div class="stage" id="stage"><iframe id="frame" title="Site preview"></iframe></div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// Token list follows the contract in src/themes/_tokens.css.
+// `follows` = what an unset optional token falls back to in the components.
+const GROUPS = [
+  { title: 'Surfaces', tokens: [
+    { name: 'bg', label: 'Background' },
+    { name: 'surface', label: 'Surface', hint: 'cards, alternating bands' },
+    { name: 'surface-2', label: 'Dark surface', hint: 'footer, dark panels' },
+    { name: 'border', label: 'Border' },
+  ]},
+  { title: 'Text', tokens: [
+    { name: 'text', label: 'Text' },
+    { name: 'text-muted', label: 'Muted text' },
+  ]},
+  { title: 'Brand', tokens: [
+    { name: 'primary', label: 'Primary', hint: 'buttons, links, rules' },
+    { name: 'primary-2', label: 'Primary hover' },
+    { name: 'on-primary', label: 'On primary', hint: 'text on buttons' },
+  ]},
+  { title: 'Accents', note: 'Optional. Left empty, each one follows the token shown.', tokens: [
+    { name: 'label-color', label: 'Labels', hint: 'eyebrows', follows: 'primary' },
+    { name: 'highlight-color', label: 'Highlight', hint: '==two-tone== titles', follows: 'primary' },
+    { name: 'logo-color', label: 'Text logo', follows: 'primary' },
+    { name: 'footer-accent', label: 'Footer accent', hint: 'footer headings, hovers', follows: 'primary' },
+    { name: 'nav-hover-text', label: 'Nav hover text', follows: 'primary' },
+    { name: 'nav-hover-bg', label: 'Nav hover background', follows: 'transparent' },
+  ]},
+]
+// [foreground, background, label] — what the site actually puts on what
+const PAIRS = [
+  ['text', 'bg', 'Body text'],
+  ['text-muted', 'bg', 'Muted text'],
+  ['text', 'surface', 'Text on surface'],
+  ['on-primary', 'primary', 'Button text'],
+  ['primary', 'bg', 'Links, ghost buttons'],
+  ['label-color', 'bg', 'Labels'],
+  // AppFooter.vue mixes its text color; mirror it so the number is honest
+  ['color-mix(in srgb, var(--bg) 88%, var(--text))', 'surface-2', 'Footer text', 'footer text on --surface-2'],
+  ['footer-accent', 'surface-2', 'Footer accent'],
+]
+const COLORISH = /^(#[0-9a-f]{3,8}|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(|transparent$|currentcolor$|white$|black$)/i
+
+const $ = (id) => document.getElementById(id)
+const frame = $('frame')
+const norm = (v) => String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+
+let S = null          // server state
+let saved = {}        // name -> value currently in the files ('' = unset)
+let current = {}      // name -> value in the editor
+let tokens = []       // [{name,label,hint,follows,group}]
+let comparing = false
+const rows = {}
+
+// ---------- state ----------
+async function load(keepEdits = false) {
+  const res = await fetch('/__theme/api/state', { cache: 'no-store' })
+  const data = await res.json()
+  if (data.error) throw new Error(data.error)
+  const themeChanged = S && S.theme !== data.theme
+  S = data
+  const all = { ...S.themeTokens, ...S.handTokens, ...S.editorTokens }
+  const known = new Set(GROUPS.flatMap(g => g.tokens.map(t => t.name)))
+  const extras = Object.keys(all).filter(n => !known.has(n) && COLORISH.test(all[n])).sort()
+  tokens = GROUPS.flatMap(g => g.tokens.map(t => ({ ...t, group: g })))
+  const other = extras.length ? { title: 'Other color tokens', tokens: extras.map(n => ({ name: n, label: n })) } : null
+  if (other) tokens.push(...other.tokens.map(t => ({ ...t, group: other })))
+
+  saved = Object.fromEntries(tokens.map(t => [t.name, all[t.name] ?? '']))
+  if (!keepEdits || themeChanged) current = { ...saved }
+  else for (const t of tokens) if (!(t.name in current)) current[t.name] = saved[t.name]
+  $('themeName').textContent = S.theme + '.css'
+  render(other)
+  apply()
+  refresh()
+}
+
+const themeValue = (n) => S.themeTokens[n] ?? ''
+const isDirty = (n) => norm(current[n]) !== norm(saved[n])
+const isOverridden = (n) => norm(current[n]) !== norm(themeValue(n))
+const dirtyCount = () => tokens.filter(t => isDirty(t.name)).length
+
+// ---------- sidebar ----------
+function render(other) {
+  const host = $('groups')
+  host.innerHTML = ''
+  for (const g of [...GROUPS, ...(other ? [other] : [])]) {
+    const sec = document.createElement('section')
+    sec.className = 'group'
+    sec.innerHTML = `<h2>${g.title}</h2>${g.note ? `<p class="note">${g.note}</p>` : ''}`
+    for (const t of tokens.filter(x => x.group.title === g.title)) sec.appendChild(row(t))
+    host.appendChild(sec)
+  }
+  const c = document.createElement('section')
+  c.className = 'contrast'
+  c.innerHTML = '<h2>Contrast</h2><div id="pairs"></div>'
+  host.appendChild(c)
+}
+
+function row(t) {
+  const el = document.createElement('div')
+  el.className = 'row'
+  el.innerHTML = `
+    <label class="swatch" title="Pick a color"><i></i><input type="color" aria-label="${t.label} color"></label>
+    <div class="meta">
+      <div class="label"><i class="dot"></i>${t.label}${t.hint ? ` <small>· ${t.hint}</small>` : ''}</div>
+      <input class="val" spellcheck="false" autocomplete="off" aria-label="--${t.name}"
+        placeholder="${t.follows ? (t.follows === 'transparent' ? 'empty = transparent' : `follows --${t.follows}`) : ''}" title="--${t.name}">
+    </div>
+    <button class="reset" title="Reset to the theme's value">↺</button>`
+  const picker = el.querySelector('input[type=color]')
+  const text = el.querySelector('.val')
+  picker.addEventListener('input', () => {
+    const { a } = resolve(t.name)
+    const hex = picker.value
+    // keep any transparency the color already had
+    const v = a < 1 && current[t.name] ? rgbaFromHex(hex, a) : hex
+    set(t.name, v, true)
+  })
+  text.addEventListener('input', () => {
+    const v = text.value.trim()
+    const ok = v === '' ? !!t.follows : validColor(v)
+    text.classList.toggle('invalid', !ok)
+    if (ok) set(t.name, v, false)
+  })
+  text.addEventListener('blur', () => { text.classList.remove('invalid'); text.value = current[t.name] })
+  text.addEventListener('keydown', (e) => { if (e.key === 'Enter') text.blur() })
+  el.querySelector('.reset').addEventListener('click', () => set(t.name, themeValue(t.name), true))
+  rows[t.name] = { el, picker, text, swatch: el.querySelector('.swatch i') }
+  return el
+}
+
+function validColor(v) {
+  if (/var\(--/.test(v)) return !/[;{}]/.test(v)
+  return CSS.supports('color', v)
+}
+
+function set(name, value, updateText) {
+  current[name] = value
+  if (updateText) rows[name].text.value = value
+  apply(name)
+  refresh()
+}
+
+// ---------- preview ----------
+const doc = () => { try { return frame.contentDocument } catch { return null } }
+
+function apply(only) {
+  const d = doc(); if (!d || !d.documentElement) return
+  const list = only ? [only] : tokens.map(t => t.name)
+  for (const n of list) {
+    const v = comparing ? themeValue(n) : current[n]
+    d.documentElement.style.setProperty('--' + n, v === '' ? 'initial' : v)
+  }
+}
+
+// Resolve a token to real rgba through the page (handles var(), color-mix, oklch…)
+let probe = null, ctx = null
+function resolve(name) {
+  const t = tokens.find(x => x.name === name)
+  const fallback = t?.follows ? (t.follows === 'transparent' ? 'transparent' : `var(--${t.follows})`) : 'transparent'
+  return resolveCss(`var(--${name}, ${fallback})`, current[name] || fallback)
+}
+// a token name or any CSS color expression -> rgba, as the page computes it
+const resolveAny = (x) => /^[a-z0-9-]+$/.test(x) ? resolve(x) : resolveCss(x, 'transparent')
+function resolveCss(expr, offline) {
+  const d = doc()
+  let css = offline
+  if (d && d.body) {
+    if (!probe || probe.ownerDocument !== d) {
+      probe = d.createElement('span')
+      probe.setAttribute('aria-hidden', 'true')
+      probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'
+      d.body.appendChild(probe)
+    }
+    probe.style.color = ''
+    probe.style.color = expr
+    css = getComputedStyle(probe).color
+  }
+  return toRGBA(css)
+}
+function toRGBA(css) {
+  if (!ctx) ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  ctx.clearRect(0, 0, 1, 1)
+  ctx.fillStyle = '#000'; ctx.fillStyle = css
+  ctx.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+  return { r, g, b, a: Math.round((a / 255) * 100) / 100 }
+}
+const hex2 = (n) => n.toString(16).padStart(2, '0')
+const toHex = ({ r, g, b }) => '#' + hex2(r) + hex2(g) + hex2(b)
+function rgbaFromHex(hex, a) {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
+}
+
+// ---------- contrast (WCAG 2) ----------
+function lum({ r, g, b }) {
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+}
+const over = (fg, bg) => ({ r: Math.round(fg.r * fg.a + bg.r * (1 - fg.a)), g: Math.round(fg.g * fg.a + bg.g * (1 - fg.a)), b: Math.round(fg.b * fg.a + bg.b * (1 - fg.a)), a: 1 })
+function ratio(fg, bg) {
+  const base = resolve('bg')
+  const B = over(bg, over(base, { r: 255, g: 255, b: 255, a: 1 }))
+  const F = over(fg, B)
+  const [l1, l2] = [lum(F), lum(B)].sort((x, y) => y - x)
+  return (l1 + 0.05) / (l2 + 0.05)
+}
+
+// ---------- refresh UI ----------
+function refresh() {
+  for (const t of tokens) {
+    const r = rows[t.name]; if (!r) continue
+    const c = resolve(t.name)
+    r.swatch.style.background = `rgba(${c.r},${c.g},${c.b},${c.a})`
+    r.picker.value = toHex(c)
+    if (document.activeElement !== r.text) r.text.value = current[t.name]
+    r.el.classList.toggle('dirty', isDirty(t.name))
+    r.el.classList.toggle('overridden', !isDirty(t.name) && isOverridden(t.name))
+  }
+  const pairs = $('pairs')
+  if (pairs) pairs.innerHTML = PAIRS.map(([f, b, label, desc]) => {
+    const F = resolveAny(f), B = resolveAny(b), x = ratio(F, B)
+    const cls = x >= 4.5 ? 'ok' : x >= 3 ? 'mid' : 'bad'
+    const grade = x >= 7 ? 'AAA' : x >= 4.5 ? 'AA' : x >= 3 ? 'AA large' : 'Fail'
+    return `<div class="pair"><span class="chip" style="background:rgba(${B.r},${B.g},${B.b},${B.a});color:rgba(${F.r},${F.g},${F.b},${F.a})">Aa</span>
+      <span class="name">${label}<small>${desc || `--${f} on --${b}`}</small></span>
+      <span class="ratio ${cls}">${x.toFixed(2)}<b>${grade}</b></span></div>`
+  }).join('')
+  const n = dirtyCount()
+  const st = $('status')
+  st.className = 'status' + (n ? ' dirty' : '')
+  const overridden = tokens.filter(t => isOverridden(t.name)).length
+  st.textContent = n ? `${n} unsaved change${n > 1 ? 's' : ''}`
+    : overridden ? `Saved · ${overridden} color${overridden > 1 ? 's' : ''} differ from ${S.theme}` : `Saved · matches ${S.theme}`
+  $('save').disabled = !n
+  $('discard').disabled = !n
+}
+
+// ---------- actions ----------
+async function save() {
+  if (!dirtyCount()) return
+  $('save').disabled = true
+  try {
+    const res = await fetch('/__theme/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tokens: current }) })
+    const data = await res.json()
+    if (data.error) throw new Error(data.error)
+    await load(true)
+    toast('Saved to src/themes/overrides.css')
+  } catch (err) {
+    $('status').className = 'status err'
+    $('status').textContent = 'Save failed: ' + err.message
+    $('save').disabled = false
+  }
+}
+
+function cssBlock() {
+  const lines = tokens.filter(t => isOverridden(t.name)).map(t => `  --${t.name}: ${current[t.name] || 'initial'};`)
+  return lines.length ? `:root {\n${lines.join('\n')}\n}\n` : `/* matches ${S.theme}.css — nothing to override */\n`
+}
+
+$('save').onclick = save
+$('discard').onclick = () => { current = { ...saved }; apply(); refresh() }
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(cssBlock()); toast('CSS copied') }
+  catch { prompt('Copy this CSS:', cssBlock()) }
+}
+addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save() }
+})
+addEventListener('beforeunload', (e) => { if (S && dirtyCount()) { e.preventDefault(); e.returnValue = '' } })
+
+const cmp = $('compare')
+const hold = (on) => { if (comparing === on) return; comparing = on; apply(); cmp.setAttribute('aria-pressed', on) }
+cmp.addEventListener('pointerdown', () => hold(true))
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) cmp.addEventListener(ev, () => hold(false))
+cmp.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true) } })
+cmp.addEventListener('keyup', () => hold(false))
+
+let toastTimer
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show')
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800)
+}
+
+// ---------- page + viewport ----------
+$('origin').textContent = location.host
+const pathInput = $('path')
+function go(p) {
+  p = (p || '/').trim(); if (!p.startsWith('/')) p = '/' + p
+  if (p.startsWith('/__theme')) p = '/'
+  frame.src = p
+}
+pathInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { go(pathInput.value); pathInput.blur() } })
+$('open').onclick = () => window.open(frame.contentWindow?.location.href || '/', '_blank')
+
+const stage = $('stage')
+$('sizes').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  for (const x of $('sizes').children) x.setAttribute('aria-pressed', x === b)
+  const w = b.dataset.w
+  stage.classList.toggle('framed', !!w)
+  frame.style.width = w ? w + 'px' : '100%'
+  try { localStorage.setItem('lodestar-theme-editor:w', w) } catch {}
+})
+try {
+  const w = localStorage.getItem('lodestar-theme-editor:w')
+  if (w) $('sizes').querySelector(`[data-w="${w}"]`)?.click()
+} catch {}
+
+// keep the path box in sync with in-app (router) navigation
+setInterval(() => {
+  try {
+    const l = frame.contentWindow.location
+    const p = l.pathname + l.search + l.hash
+    if (document.activeElement !== pathInput && pathInput.value !== p) pathInput.value = p
+  } catch {}
+}, 400)
+
+// The frame reloads on HMR full-reloads too (e.g. theme switched in site.js):
+// re-read the files, keep unsaved edits, and re-apply them.
+frame.addEventListener('load', async () => {
+  probe = null
+  try { await load(!!S) } catch (err) { $('status').className = 'status err'; $('status').textContent = err.message }
+  // fonts/images can shift computed colors slightly late on first paint
+  setTimeout(refresh, 300)
+})
+const startPath = new URLSearchParams(location.search).get('path')
+go(startPath || '/')
+</script>
+</body>
+</html>

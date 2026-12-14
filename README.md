@@ -321,6 +321,19 @@ with no matching file fails the build instead of quietly doing nothing.
 Per-site tweaks such as a brand accent go in `src/themes/overrides.css`, which
 layers on top of whichever theme is active and survives a switch.
 
+### Theme editor (dev only)
+
+With `npm run dev` running, open **`/__theme`** (the address is printed under
+Vite's `Local:` line). The site loads in a frame beside every color token from
+the contract, plus the optional accents and any other color tokens the theme
+defines. Changes show instantly; **Save** (or ⌘S / Ctrl+S) writes only what
+differs from the theme into a marked block at the end of `overrides.css`, so
+the theme file is never touched. Also in the editor: page path and
+Full/Desktop/Tablet/Phone widths, **Hold to compare** against the theme's
+original colors, **Copy CSS** for the `:root` block, and WCAG contrast
+ratios for the pairs the site actually uses. It's served by
+`scripts/vite-plugin-theme-editor.mjs` and doesn't exist in builds.
+
 To make your own theme, copy a theme file, change the tokens listed in
 `src/themes/_tokens.css` (that's the whole contract), and point `theme` at its
 name. `_tokens.css` also lists **optional style tokens** (button case, radius
