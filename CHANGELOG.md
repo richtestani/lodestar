@@ -21,6 +21,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   RSS feed and sitemap entries. Drafts and future-dated posts show in dev with
   a badge and are left out of the build entirely. `setup.mjs` asks whether a
   site needs one.
+- **SEO review** tool in the toolbox: reviews any page as rendered,
+  covering title and description length, canonical, robots, Open Graph and
+  Twitter tags, JSON-LD, heading outline, alt text, word count and links,
+  plus Google and social card previews. Click an item to highlight it on the
+  page. Reads `VITE_SITE_URL` and `VITE_ROBOTS` from the build env files, so
+  it reports what production will actually get.
 - **Dev toolbox** at `/__tools`: one page with a sidebar of tools
   (`scripts/toolbox/`). It exists only under `npm run dev`, only answers this
   computer, and turns off with `export const tools = false` in

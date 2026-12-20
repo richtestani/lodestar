@@ -397,6 +397,39 @@ around your brand color: neutrals are tinted toward its hue, and text and
 accents are adjusted until they pass contrast. Lock any color to keep it
 through shuffles; ↶ steps back.
 
+#### SEO review
+
+Reviews any page as the browser actually rendered it. The page loads in a
+frame, and the tool reads the live DOM after the app has mounted and
+`useSeo.js` has run. Pick a page from the path box (every page, collection
+item, blog post and doc is listed; drafts and scheduled posts are marked), type any path, or just click around in the frame.
+It rescans on navigation and when you edit files.
+
+- **Previews:** a Google result (title cut at about 600px, description at
+  about 920px, the same way Google measures them) and social cards for
+  Facebook/LinkedIn/iMessage and X.
+- **Basics:** title and description with length warnings, canonical, robots,
+  `lang` and viewport.
+- **Social sharing:** the Open Graph and Twitter tags, with a table of
+  every tag on the page.
+- **Structured data:** JSON-LD blocks (invalid JSON is flagged) and any
+  microdata.
+- **Headings:** the outline, with a missing or extra H1 and skipped levels
+  flagged.
+- **Images:** alt text for every image, including missing alt, file-name alt
+  and very long alt.
+- **Content:** word count in `<main>` and links that have no text.
+
+Click any heading, image or link in the report to highlight it on the page.
+**Only issues** hides everything that passed.
+
+Dev mode doesn't load `.env.production`, so canonical and `og:url` are
+missing in dev and robots shows the raw `%VITE_ROBOTS%`. Instead of flagging
+those, the tool reads `VITE_SITE_URL` and `VITE_ROBOTS` from
+`.env.production` and `.env.staging` and reports what the build will use.
+For example, it warns if the site URL is still example.com and fails if
+production is set to `noindex`.
+
 To make your own theme, copy a theme file, change the tokens listed in
 `src/themes/_tokens.css` (that's the whole contract), and point `theme` at its
 name. `_tokens.css` also lists **optional style tokens** (button case, radius

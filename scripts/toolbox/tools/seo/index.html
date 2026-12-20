@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEO review · Lodestar tools</title>
+<!-- The SEO tool in the dev toolbox (/__tools). Reads the page loaded in the
+     frame, after the app mounts and useSeo.js runs. API in ./server.mjs. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<script src="/__tools/client.js"></script>
+<style>
+  body { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; overflow: hidden; }
+  aside { background: var(--ui-panel); border-right: 1px solid var(--ui-line); display: flex; flex-direction: column; min-height: 0; }
+  .head { padding: 14px 16px 12px; border-bottom: 1px solid var(--ui-line); }
+  .title { display: flex; align-items: baseline; gap: 8px; }
+  .title h1 { font-size: 14px; font-weight: 650; }
+  .title span { font: 11.5px var(--mono); color: var(--ui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .count { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px 3px 4px; border-radius: 99px; background: var(--ui-info-bg); }
+  .filter { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ui-muted); cursor: pointer; user-select: none; }
+  .filter input { accent-color: var(--ui-accent); margin: 0; }
+  .banner { margin-top: 10px; font-size: 12px; padding: 7px 10px; border-radius: 6px; background: var(--ui-warn-bg); color: var(--ui-text); }
+  .banner[hidden] { display: none; }
+
+  .scroll { overflow-y: auto; flex: 1; padding-bottom: 28px; }
+  section { padding: 14px 16px 4px; }
+  section > h2 { font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-muted); margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
+  section > h2 small { font: 500 11px system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+
+  /* status badge */
+  .st { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 10.5px/1 system-ui, sans-serif; flex: none; }
+  .st.pass { background: var(--ui-ok-bg); color: var(--ui-ok); }
+  .st.warn { background: var(--ui-warn-bg); color: var(--ui-warn); }
+  .st.fail { background: var(--ui-bad-bg); color: var(--ui-bad); }
+  .st.info { background: var(--ui-info-bg); color: var(--ui-info); }
+
+  .check { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 8px 0; align-items: start; }
+  .check + .check { border-top: 1px solid var(--ui-line); }
+  .check .lbl { font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
+  .check .lbl small { font-weight: 400; color: var(--ui-muted); font-size: 11.5px; margin-left: auto; white-space: nowrap; }
+  .check .val { margin-top: 2px; font-size: 12.5px; overflow-wrap: anywhere; }
+  .check .val.mono { font: 11.5px var(--mono); }
+  .check .val.empty { color: var(--ui-muted); font-style: italic; }
+  .check .note { margin-top: 3px; font-size: 12px; color: var(--ui-muted); }
+  body.issues .check.pass, body.issues .check.info, body.issues .item.ok { display: none; }
+
+  /* lists: headings, images, tags */
+  .list { margin: 2px 0 8px; display: grid; gap: 1px; }
+  .item { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 5px; text-align: left; border: 0; background: none; width: 100%; font-size: 12.5px; }
+  button.item:hover { background: var(--ui-hover); }
+  .item .lv { font: 600 10.5px var(--mono); color: var(--ui-muted); background: var(--ui-info-bg); border-radius: 4px; padding: 1px 5px; }
+  .item .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .txt small { color: var(--ui-muted); margin-left: 6px; }
+  .item.warn .txt small, .item.fail .txt small { color: var(--ui-warn); }
+  .item.fail .txt small { color: var(--ui-bad); }
+  .item.dim .txt { opacity: 0.55; }
+  .item .thumb { width: 36px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--ui-info-bg); border: 1px solid var(--ui-line); }
+  .item .alt { display: block; white-space: normal; overflow-wrap: anywhere; }
+  .item .alt.missing { color: var(--ui-bad); font-weight: 600; }
+  .item .alt.deco { color: var(--ui-muted); font-style: italic; }
+
+  details { margin: 2px 0 8px; }
+  summary { cursor: pointer; font-size: 12px; color: var(--ui-muted); padding: 3px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 4px; }
+  td { padding: 4px 6px; border-top: 1px solid var(--ui-line); vertical-align: top; overflow-wrap: anywhere; }
+  td:first-child { font-family: var(--mono); color: var(--ui-muted); white-space: nowrap; width: 1%; }
+  pre { font: 11px/1.45 var(--mono); background: var(--ui-field); border: 1px solid var(--ui-line); border-radius: 6px; padding: 8px; overflow: auto; max-height: 260px; margin-top: 4px; }
+
+  /* previews */
+  .pv-label { font-size: 11.5px; color: var(--ui-muted); margin: 10px 0 5px; }
+  .serp { background: #fff; color: #202124; border: 1px solid var(--ui-line); border-radius: 8px; padding: 12px 14px; font-family: Arial, sans-serif; }
+  .serp .site { display: flex; align-items: center; gap: 10px; }
+  .serp .fav { width: 26px; height: 26px; border-radius: 50%; background: #f1f3f4; display: grid; place-items: center; flex: none; overflow: hidden; }
+  .serp .fav img { width: 16px; height: 16px; }
+  .serp .name { font-size: 14px; line-height: 20px; color: #202124; }
+  .serp .crumb { font-size: 12px; line-height: 18px; color: #4d5156; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .serp .t { font-size: 20px; line-height: 26px; color: #1a0dab; margin-top: 6px; }
+  .serp .d { font-size: 14px; line-height: 22px; color: #4d5156; margin-top: 2px; }
+  .serp .d.none { font-style: italic; color: #80868b; }
+
+  .card { border: 1px solid #dadde1; border-radius: 8px; overflow: hidden; background: #fff; color: #1c1e21; font-family: Helvetica, Arial, sans-serif; }
+  .card .img { aspect-ratio: 1.91 / 1; background: #e4e6eb center / cover no-repeat; display: grid; place-items: center; color: #65676b; font-size: 12px; text-align: center; padding: 0 20px; }
+  .card .meta { padding: 10px 12px; background: #f0f2f5; border-top: 1px solid #dadde1; }
+  .card .dom { font-size: 11.5px; text-transform: uppercase; color: #65676b; }
+  .card .ct { font-size: 15px; font-weight: 600; line-height: 1.3; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .cd { font-size: 13.5px; color: #65676b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xcard .img { position: relative; border-radius: 16px; border: 1px solid #cfd9de; aspect-ratio: 1.91 / 1; background: #eff3f4 center / cover no-repeat; display: grid; place-items: center; color: #536471; font: 12px system-ui, sans-serif; overflow: hidden; }
+  .xcard .tag { position: absolute; left: 12px; bottom: 12px; background: rgba(0,0,0,0.77); color: #fff; font: 13px system-ui, sans-serif; padding: 2px 6px; border-radius: 4px; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xcard .from { font: 13px system-ui, sans-serif; color: var(--ui-muted); margin-top: 4px; }
+
+  /* preview pane */
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .stage { flex: 1; min-height: 0; position: relative; }
+  .stage iframe { border: 0; width: 100%; height: 100%; display: block; background: #fff; }
+  .hl { position: fixed; pointer-events: none; border: 2px solid var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 14%, transparent); border-radius: 4px; opacity: 0; transition: opacity 0.2s; z-index: 5; }
+  .hl.show { opacity: 1; }
+  .scanning { font-size: 12px; color: var(--ui-muted); white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 60vh 40vh; }
+    aside { order: 2; border-right: 0; border-top: 1px solid var(--ui-line); }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="head">
+    <div class="title"><h1>SEO review</h1><span id="scanned">Loading…</span></div>
+    <div class="summary" id="summary"></div>
+    <div class="banner" id="banner" hidden></div>
+  </div>
+  <div class="scroll" id="report"></div>
+</aside>
+<main>
+  <div class="bar">
+    <label class="path" title="Page to review. Pick one, type any path, or click around in the page."><span id="origin"></span><input id="path" list="routes" value="/" spellcheck="false" autocomplete="off"></label>
+    <datalist id="routes"></datalist>
+    <span class="scanning" id="scanning"></span>
+    <button class="btn" id="rescan" title="Read the page again">Rescan</button>
+    <button class="btn" id="open" title="Open this page in a new tab">↗</button>
+  </div>
+  <div class="stage"><iframe id="frame" title="Page being reviewed"></iframe></div>
+</main>
+<div class="hl" id="hl"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const frame = $('frame')
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } }
+
+// Google cuts titles by width, not characters: about 600px of 20px Arial.
+// Descriptions show up to roughly 920px of 14px Arial (about 155–160 chars).
+const LIMITS = { titlePx: 600, titleMin: 30, titleMax: 60, descPx: 920, descMin: 70, descMax: 160, altMax: 125 }
+const PLACEHOLDER_HOST = /(^|\.)example\.(com|org|net)$/i
+const IMG_EXT = /\.(jpe?g|png|webp|gif|svg|avif)$/i
+
+let C = null // context from the server: routes, env, seo defaults
+const elStore = new Map() // check id -> element in the frame (for highlight)
+
+// tiny DOM builder; strings become text nodes, never HTML
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue
+    if (k === 'class') el.className = v
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else if (k === 'style') el.style.cssText = v
+    else el.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid))
+  return el
+}
+const GLYPH = { pass: '✓', warn: '!', fail: '✕', info: 'i' }
+const badge = (s) => h('span', { class: `st ${s}`, 'aria-label': s }, GLYPH[s])
+
+let mctx
+function textWidth(text, font) {
+  if (!mctx) mctx = document.createElement('canvas').getContext('2d')
+  mctx.font = font
+  return mctx.measureText(text).width
+}
+function truncate(text, font, px) {
+  if (textWidth(text, font) <= px) return text
+  let lo = 0, hi = text.length
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; textWidth(text.slice(0, mid) + ' …', font) <= px ? lo = mid : hi = mid - 1 }
+  const cut = text.slice(0, lo)
+  const sp = cut.lastIndexOf(' ')
+  return (sp > lo * 0.7 ? cut.slice(0, sp) : cut).replace(/[\s,.;:–—-]+$/, '') + ' …'
+}
+const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length)
+const words = (t) => (t.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length
+const abs = (u, base) => { try { return new URL(u, base).href } catch { return null } }
+
+// ============ reading the page ============
+function scan() {
+  const win = frame.contentWindow, doc = frame.contentDocument
+  if (!doc || !doc.body) return null
+  const head = doc.head
+  const meta = (attr, key) => head.querySelector(`meta[${attr}="${key}"]`)?.getAttribute('content')?.trim() ?? null
+  const tags = [...head.querySelectorAll('meta[property^="og:"], meta[name^="og:"], meta[name^="twitter:"], meta[property^="twitter:"]')]
+    .map((m) => [m.getAttribute('property') || m.getAttribute('name'), (m.getAttribute('content') || '').trim()])
+  const tag = (k) => tags.find(([n]) => n === k)?.[1] || null
+
+  const headings = [...doc.body.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((el) => ({
+    el, level: +el.tagName[1], text: (el.textContent || '').replace(/\s+/g, ' ').trim(), visible: visible(el),
+  }))
+  const images = [...doc.body.querySelectorAll('img')].map((el) => ({
+    el, src: el.currentSrc || el.src, alt: el.getAttribute('alt'), visible: visible(el),
+    hidden: el.getAttribute('aria-hidden') === 'true' || el.getAttribute('role') === 'presentation' || el.getAttribute('role') === 'none',
+  }))
+  const main = doc.querySelector('main') || doc.body
+  const jsonLd = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => {
+    try { return { data: JSON.parse(s.textContent) } } catch (e) { return { error: e.message, raw: s.textContent } }
+  })
+  const links = [...doc.body.querySelectorAll('a[href]')].map((a) => {
+    const url = abs(a.getAttribute('href'), win.location.href)
+    const name = (a.getAttribute('aria-label') || a.textContent || '').trim() ||
+      [...a.querySelectorAll('img[alt]')].map((i) => i.alt).join(' ').trim() || a.querySelector('svg title')?.textContent?.trim() || ''
+    return { el: a, url, name, internal: !!url && new URL(url).origin === win.location.origin, nofollow: /nofollow/i.test(a.rel), visible: visible(a) }
+  })
+  return {
+    path: win.location.pathname + win.location.search,
+    href: win.location.href,
+    title: (doc.title || '').trim(),
+    description: meta('name', 'description'),
+    canonical: head.querySelector('link[rel="canonical"]')?.getAttribute('href')?.trim() || null,
+    robots: meta('name', 'robots'),
+    viewport: meta('name', 'viewport'),
+    lang: doc.documentElement.getAttribute('lang'),
+    icon: abs(head.querySelector('link[rel~="icon"]')?.getAttribute('href') || '/favicon.ico', win.location.href),
+    tags, tag, headings, images, links, jsonLd,
+    microdata: doc.querySelectorAll('[itemscope]').length,
+    mainWords: words(main.innerText || ''),
+    pageWords: words(doc.body.innerText || ''),
+    hasMain: main !== doc.body,
+    notFound: /^Page not found/.test(doc.title || ''),
+  }
+}
+
+// ============ judging it ============
+function review(P) {
+  const prod = C.env.production, staging = C.env.staging
+  const siteUrl = prod.siteUrl
+  const placeholderUrl = siteUrl && PLACEHOLDER_HOST.test(safeHost(siteUrl))
+  const out = { basics: [], social: [], data: [], headings: [], images: [], content: [] }
+  const add = (sec, status, label, value, note, extra = {}) => out[sec].push({ status, label, value, note, ...extra })
+
+  // ---- title
+  {
+    const t = P.title, len = t.length, px = Math.round(textWidth(t, '20px Arial'))
+    let s = 'pass', note = ''
+    if (!t) { s = 'fail'; note = 'No <title>. Google will make one up from the page.' }
+    else if (t === 'Lodestar Starter') { s = 'warn'; note = 'Still the fallback from index.html. Set seo.title for this page.' }
+    else if (px > LIMITS.titlePx || len > LIMITS.titleMax) { s = 'warn'; note = `About ${px}px wide. Google cuts titles near ${LIMITS.titlePx}px (roughly ${LIMITS.titleMax} characters), so the end may be lost.` }
+    else if (len < LIMITS.titleMin) { s = 'warn'; note = `Short. ${LIMITS.titleMin}–${LIMITS.titleMax} characters gives Google more to show.` }
+    add('basics', s, 'Title', t || 'none', note, { meta: t ? `${len} chars · ~${px}px` : '' })
+  }
+  // ---- description
+  {
+    const d = P.description || '', len = d.length
+    let s = 'pass', note = ''
+    if (!d) { s = 'fail'; note = 'No meta description. Google will pull a snippet from the page text.' }
+    else if (len < LIMITS.descMin) { s = 'warn'; note = `Short. Aim for ${LIMITS.descMin}–${LIMITS.descMax} characters.` }
+    else if (len > LIMITS.descMax) { s = 'warn'; note = `Google usually shows up to about ${LIMITS.descMax} characters; the rest is cut.` }
+    if (d && C.seo?.defaultDescription && d === C.seo.defaultDescription.trim()) {
+      if (s === 'pass') s = 'info'
+      note = (note ? note + ' ' : '') + 'This is the site-wide default (seo.defaultDescription). A page-specific one usually earns more clicks.'
+    }
+    add('basics', s, 'Description', d || 'none', note, { meta: d ? `${len} chars` : '' })
+  }
+  // ---- canonical (dev has no VITE_SITE_URL, so it's normally absent here)
+  {
+    const c = P.canonical
+    if (c) {
+      let s = 'pass', note = ''
+      const u = safeUrl(c)
+      if (!u) { s = 'fail'; note = 'Not a full URL. Canonicals must be absolute (https://…).' }
+      else if (siteUrl && u.origin !== safeUrl(siteUrl)?.origin) { s = 'warn'; note = `Points at ${u.origin}, but .env.production says the site is ${siteUrl}.` }
+      else if ((u.pathname.replace(/\/+$/, '') || '/') !== (P.path.split('?')[0].replace(/\/+$/, '') || '/')) { s = 'warn'; note = 'Points at a different page. Fine for duplicates; otherwise this page won\'t be indexed on its own.' }
+      if (s === 'pass' && placeholderUrl) { s = 'warn'; note = 'Still example.com. Set VITE_SITE_URL in .env.production.' }
+      add('basics', s, 'Canonical', c, note, { mono: true })
+    } else if (P.notFound) {
+      add('basics', 'info', 'Canonical', 'none', 'Not Found pages have no canonical, by design.')
+    } else if (!siteUrl) {
+      add('basics', 'fail', 'Canonical', 'none', 'VITE_SITE_URL is empty in .env.production, so the build won\'t add a canonical or og:url to any page.')
+    } else if (placeholderUrl) {
+      add('basics', 'warn', 'Canonical', 'added at build', `Dev mode doesn't load VITE_SITE_URL, so it's missing here. The build will use ${siteUrl}, which is still a placeholder.`)
+    } else {
+      add('basics', 'info', 'Canonical', 'added at build', `Dev mode doesn't load VITE_SITE_URL, so it's missing here. The build adds it from ${siteUrl}.`)
+    }
+  }
+  // ---- robots
+  {
+    const r = P.robots || ''
+    const fromEnv = !r || r.includes('%VITE_ROBOTS%')
+    if (fromEnv) {
+      const pr = prod.robots || 'not set', st = staging.robots || 'not set'
+      const s = /noindex/i.test(prod.robots) ? 'fail' : 'info'
+      add('basics', s, 'Robots', 'set at build',
+        s === 'fail' ? `Production is set to "${pr}". Search engines will drop the whole site. Change VITE_ROBOTS in .env.production.`
+          : `From VITE_ROBOTS: production "${pr}", staging "${st}".`)
+    } else if (/noindex/i.test(r)) {
+      add('basics', P.notFound ? 'info' : 'warn', 'Robots', r, P.notFound ? 'Not Found pages are noindex, by design.' : 'This page asks search engines not to index it.')
+    } else {
+      add('basics', 'pass', 'Robots', r)
+    }
+  }
+  add('basics', P.lang ? 'pass' : 'warn', 'Language', P.lang ? `lang="${P.lang}"` : 'none', P.lang ? '' : 'Add lang to <html> so search engines and screen readers know the language.')
+  if (!P.viewport) add('basics', 'warn', 'Viewport', 'none', 'No viewport meta tag. Mobile search ranks pages that work on phones.')
+
+  // ---- social
+  {
+    const ogImg = P.tag('og:image'), twImg = P.tag('twitter:image') || ogImg
+    const req = [['og:title', 'title'], ['og:description', 'description']]
+    for (const [k, what] of req) {
+      const v = P.tag(k)
+      add('social', v ? 'pass' : 'warn', k, v || 'none', v ? '' : `Missing. Most platforms fall back to the page ${what}, but not all.`)
+    }
+    if (!ogImg) add('social', 'warn', 'og:image', 'none', 'Shares show no picture. useSeo.js doesn\'t set og:image yet, so every page will show this until it does.')
+    else if (!/^https?:\/\//i.test(ogImg)) add('social', 'fail', 'og:image', ogImg, 'Must be a full URL (https://…). Facebook, LinkedIn and X ignore relative image paths.', { mono: true })
+    else add('social', 'pass', 'og:image', ogImg, '', { mono: true })
+    const ogUrl = P.tag('og:url')
+    if (ogUrl) add('social', 'pass', 'og:url', ogUrl, '', { mono: true })
+    else if (!P.notFound) add('social', siteUrl && !placeholderUrl ? 'info' : 'warn', 'og:url', siteUrl ? 'added at build' : 'none',
+      siteUrl ? `Added at build from VITE_SITE_URL${placeholderUrl ? ', which is still example.com' : ''}.` : 'Needs VITE_SITE_URL in .env.production.')
+    const card = P.tag('twitter:card')
+    if (!card) add('social', 'info', 'twitter:card', 'none', 'X falls back to the Open Graph tags and shows a small card.')
+    else if (card === 'summary_large_image' && !twImg) add('social', 'warn', 'twitter:card', card, 'Large-image card with no image (twitter:image or og:image), so X shows a plain link.')
+    else add('social', 'pass', 'twitter:card', card)
+  }
+
+  // ---- structured data
+  if (!P.jsonLd.length && !P.microdata) {
+    add('data', 'info', 'Structured data', 'none', 'Optional. JSON-LD can describe a business, product, article or event so Google can show rich results.')
+  }
+  P.jsonLd.forEach((j, i) => {
+    if (j.error) return add('data', 'fail', `JSON-LD #${i + 1}`, 'invalid JSON', j.error, { pre: j.raw })
+    const types = ldTypes(j.data)
+    add('data', 'pass', `JSON-LD #${i + 1}`, types.length ? types.join(', ') : 'no @type', types.length ? '' : 'Has no @type, so search engines can\'t tell what it describes.', { pre: JSON.stringify(j.data, null, 2), status2: types.length ? null : 'warn' })
+  })
+  if (P.microdata) add('data', 'info', 'Microdata', `${P.microdata} itemscope element${P.microdata > 1 ? 's' : ''}`)
+
+  // ---- headings
+  {
+    const hs = P.headings.filter((x) => x.visible)
+    const h1 = hs.filter((x) => x.level === 1)
+    if (!h1.length) add('headings', 'fail', 'H1', 'none', 'Every page should have one H1 saying what it\'s about.')
+    else if (h1.length > 1) add('headings', 'warn', 'H1', `${h1.length} on this page`, 'One H1 per page is clearest for search engines and screen readers.')
+    else add('headings', 'pass', 'H1', h1[0].text || '(empty)')
+    let prev = 0, skips = 0, empty = 0, firstSkip = ''
+    const items = P.headings.map((x) => {
+      let flag = '', st = 'ok'
+      if (!x.visible) { flag = 'hidden'; st = 'dim' }
+      else {
+        if (!x.text) { flag = 'empty'; st = 'warn'; empty++ }
+        else if (prev && x.level > prev + 1) { flag = `skips H${prev + 1}`; st = 'warn'; if (!skips++) firstSkip = `H${prev} → H${x.level} at "${x.text.slice(0, 40)}"` }
+        prev = x.level
+      }
+      return { ...x, flag, st }
+    })
+    if (skips) add('headings', 'warn', 'Heading order', `${skips} skipped level${skips > 1 ? 's' : ''}`, `First one: ${firstSkip}. Skipping a level breaks the page outline; use the next level down and style it as needed.`)
+    if (empty) add('headings', 'warn', 'Empty headings', String(empty), 'Headings with no text confuse screen readers and add nothing for search.')
+    out.headingItems = items
+  }
+
+  // ---- images
+  {
+    let missing = 0, fileish = 0, long = 0, deco = 0
+    const items = P.images.map((x) => {
+      const base = decodeURIComponent((x.src || '').split('?')[0].split('/').pop() || '')
+      let st = 'ok', flag = ''
+      if (x.hidden) { deco++; flag = 'hidden from screen readers' }
+      else if (x.alt === null) { missing++; st = 'fail'; flag = 'no alt' }
+      else if (x.alt.trim() === '') { deco++; flag = 'decorative (alt="")' }
+      else if (IMG_EXT.test(x.alt.trim()) || x.alt.trim() === base || /^(img|image|dsc|photo)[-_ ]?\d+/i.test(x.alt.trim())) { fileish++; st = 'warn'; flag = 'looks like a file name' }
+      else if (x.alt.length > LIMITS.altMax) { long++; st = 'warn'; flag = `${x.alt.length} chars; screen readers read it all` }
+      if (!x.visible && st === 'ok') st = 'dim'
+      return { ...x, st, flag }
+    })
+    const n = P.images.length
+    if (!n) add('images', 'info', 'Images', 'none on this page')
+    else {
+      add('images', missing ? 'fail' : 'pass', 'Alt text', missing ? `${missing} of ${n} missing` : `all ${n} have alt`,
+        missing ? 'Images with no alt attribute. Describe what the image shows, or use alt="" if it\'s purely decorative.' : deco ? `${deco} marked decorative.` : '')
+      if (fileish) add('images', 'warn', 'File-name alt text', String(fileish), 'Alt text that\'s just a file name tells nobody anything.')
+      if (long) add('images', 'warn', 'Long alt text', String(long), `Over ${LIMITS.altMax} characters. Keep alt text to a sentence; put detail in a caption.`)
+    }
+    out.imageItems = items
+  }
+
+  // ---- content
+  {
+    const w = P.mainWords
+    add('content', w < 300 ? 'info' : 'pass', 'Word count', `${w.toLocaleString()} words${P.hasMain ? ' in <main>' : ''}`,
+      (w < 300 ? 'Under 300 words. Fine for a contact page; thin for a page you want to rank. ' : '') +
+      `${P.pageWords.toLocaleString()} on the whole page incl. nav and footer · about ${Math.max(1, Math.round(w / 230))} min read.`)
+    if (!P.hasMain) add('content', 'warn', '<main>', 'none', 'No <main> element, so the count includes nav and footer.')
+    const vis = P.links.filter((l) => l.visible)
+    const nameless = vis.filter((l) => !l.name)
+    const internal = vis.filter((l) => l.internal).length
+    add('content', nameless.length ? 'warn' : 'pass', 'Links', `${internal} internal · ${vis.length - internal} external`,
+      nameless.length ? `${nameless.length} link${nameless.length > 1 ? 's have' : ' has'} no text or label (icon links need aria-label).` : '',
+      { targets: nameless.map((l) => ({ el: l.el, text: l.url })) })
+  }
+  return out
+}
+
+function ldTypes(d) {
+  const out = []
+  const walk = (x) => {
+    if (!x || typeof x !== 'object') return
+    if (Array.isArray(x)) return x.forEach(walk)
+    if (x['@type']) out.push(...[].concat(x['@type']))
+    if (x['@graph']) walk(x['@graph'])
+  }
+  walk(d)
+  return [...new Set(out)]
+}
+function safeUrl(u) { try { return new URL(u) } catch { return null } }
+function safeHost(u) { return safeUrl(u)?.hostname || '' }
+
+// ============ drawing it ============
+let lastP = null
+function render(P) {
+  lastP = P
+  elStore.clear()
+  const R = review(P)
+  const all = [...R.basics, ...R.social, ...R.data, ...R.headings, ...R.images, ...R.content]
+  const n = (s) => all.filter((c) => c.status === s).length
+  const sum = $('summary')
+  sum.replaceChildren(
+    ...[['fail', 'to fix'], ['warn', 'to check'], ['pass', 'good']].map(([s, word]) => h('span', { class: 'count' }, badge(s), `${n(s)} ${word}`)),
+    h('label', { class: 'filter' }, h('input', { type: 'checkbox', id: 'onlyIssues', onchange: (e) => setIssues(e.target.checked) }), 'Only issues'),
+  )
+  $('onlyIssues').checked = document.body.classList.contains('issues')
+  $('scanned').textContent = `${P.path} · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`
+  const ban = $('banner')
+  ban.hidden = !P.notFound
+  ban.textContent = P.notFound ? `${P.path} isn't a page, so this is the Not Found screen. Pick a page from the path box.` : ''
+
+  const host = $('report')
+  const scrollTop = host.scrollTop
+  host.replaceChildren(
+    sectionEl('How it shows up', previews(P)),
+    sectionEl('Basics', R.basics.map(checkEl)),
+    sectionEl('Social sharing', R.social.map(checkEl), tagTable(P)),
+    sectionEl('Structured data', R.data.map(checkEl)),
+    sectionEl('Headings', R.headings.map(checkEl), headingList(R.headingItems), P.headings.length),
+    sectionEl('Images', R.images.map(checkEl), imageList(R.imageItems), P.images.length),
+    sectionEl('Content', R.content.map(checkEl)),
+  )
+  host.scrollTop = scrollTop
+}
+
+function sectionEl(title, ...kids) {
+  const count = typeof kids[kids.length - 1] === 'number' ? kids.pop() : null
+  return h('section', {}, h('h2', {}, title, count != null ? h('small', {}, `(${count})`) : null), ...kids)
+}
+
+function checkEl(c) {
+  const kids = [
+    h('div', { class: 'lbl' }, c.label, c.meta ? h('small', {}, c.meta) : null),
+    h('div', { class: `val${c.mono ? ' mono' : ''}${c.value === 'none' ? ' empty' : ''}` }, c.value),
+  ]
+  if (c.note) kids.push(h('div', { class: 'note' }, c.note))
+  if (c.targets?.length) kids.push(h('div', { class: 'list' }, c.targets.map((t) => targetBtn(t.el, h('span', { class: 'txt' }, t.text), 'warn'))))
+  if (c.pre) kids.push(h('details', {}, h('summary', {}, 'Show JSON'), h('pre', {}, c.pre)))
+  return h('div', { class: `check ${c.status2 || c.status}` }, badge(c.status2 || c.status), h('div', {}, ...kids))
+}
+
+function targetBtn(el, content, st = 'ok', lead = null) {
+  return h('button', { class: `item ${st}`, title: 'Show on the page', onclick: () => highlight(el) }, lead || h('span'), content)
+}
+
+function headingList(items) {
+  if (!items?.length) return null
+  return h('div', { class: 'list' }, items.map((x) =>
+    targetBtn(x.el, h('span', { class: 'txt', style: `padding-left:${(x.level - 1) * 12}px` }, x.text || '(empty)', x.flag ? h('small', {}, x.flag) : null),
+      x.st, h('span', { class: 'lv' }, `H${x.level}`))))
+}
+
+function imageList(items) {
+  if (!items?.length) return null
+  return h('div', { class: 'list' }, items.map((x) => {
+    const altCls = x.alt === null && !x.hidden ? 'alt missing' : (x.hidden || !x.alt?.trim()) ? 'alt deco' : 'alt'
+    const altText = x.alt === null && !x.hidden ? 'No alt attribute' : x.hidden ? 'Hidden from screen readers' : !x.alt.trim() ? 'Decorative (alt="")' : x.alt
+    return targetBtn(x.el, h('span', { class: 'txt' }, h('span', { class: altCls }, altText), x.flag && x.st !== 'fail' ? h('small', {}, x.flag) : null, !x.visible ? h('small', {}, 'not visible') : null),
+      x.st, h('img', { class: 'thumb', src: x.src, alt: '', loading: 'lazy' }))
+  }))
+}
+
+function tagTable(P) {
+  if (!P.tags.length) return null
+  return h('details', {}, h('summary', {}, `All Open Graph / Twitter tags (${P.tags.length})`),
+    h('table', {}, h('tbody', {}, P.tags.map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', {}, v))))))
+}
+
+// Show the share image even when its URL points at the live site
+function localImage(url) {
+  if (!url) return null
+  const siteUrl = C.env.production.siteUrl
+  if (siteUrl && url.startsWith(siteUrl + '/')) return location.origin + url.slice(siteUrl.length)
+  return abs(url, frame.contentWindow.location.href)
+}
+
+function previews(P) {
+  const siteUrl = C.env.production.siteUrl
+  const host = siteUrl ? safeHost(siteUrl) : location.host
+  const name = P.tag('og:site_name') || C.brand || host
+  const crumbs = [siteUrl ? safeUrl(siteUrl).origin : location.origin, ...P.path.split('?')[0].split('/').filter(Boolean)].join(' › ')
+  const title = P.title ? truncate(P.title, '20px Arial', LIMITS.titlePx) : '(no title)'
+  const desc = P.description ? truncate(P.description, '14px Arial', LIMITS.descPx) : null
+
+  const fav = h('span', { class: 'fav' }, h('img', { src: P.icon, alt: '', onerror: (e) => e.target.remove() }))
+  const serp = h('div', { class: 'serp' },
+    h('div', { class: 'site' }, fav, h('div', { style: 'min-width:0' }, h('div', { class: 'name' }, name), h('div', { class: 'crumb' }, crumbs))),
+    h('div', { class: 't' }, title),
+    h('div', { class: `d${desc ? '' : ' none'}` }, desc || 'No description, so Google picks text from the page.'))
+
+  const ogTitle = P.tag('og:title') || P.title
+  const ogDesc = P.tag('og:description') || P.description || ''
+  const img = localImage(P.tag('og:image'))
+  const imgBox = (cls, fallback) => {
+    const box = h('div', { class: cls }, img ? null : fallback)
+    if (img) {
+      const probe = new Image()
+      probe.onload = () => { box.style.backgroundImage = `url("${img.replace(/"/g, '%22')}")` }
+      probe.onerror = () => { box.textContent = 'og:image didn\'t load' }
+      probe.src = img
+    }
+    return box
+  }
+  const fb = h('div', { class: 'card' },
+    imgBox('img', 'No og:image, so most platforms show a text-only card'),
+    h('div', { class: 'meta' }, h('div', { class: 'dom' }, host), h('div', { class: 'ct' }, ogTitle || '(no title)'), ogDesc ? h('div', { class: 'cd' }, ogDesc) : null))
+  const xImg = imgBox('img', 'No image: X shows a plain link')
+  xImg.append(h('span', { class: 'tag' }, P.tag('twitter:title') || ogTitle || host))
+  const x = h('div', { class: 'xcard' }, xImg, h('div', { class: 'from' }, `From ${host}`))
+
+  return [
+    h('div', { class: 'pv-label' }, 'Google result' + (siteUrl ? '' : ' · no VITE_SITE_URL, showing this dev address')),
+    serp,
+    h('div', { class: 'pv-label' }, 'Facebook / LinkedIn / iMessage'),
+    fb,
+    h('div', { class: 'pv-label' }, 'X'),
+    x,
+  ]
+}
+
+// ============ highlight on the page ============
+let hlTimer
+function highlight(el) {
+  const hl = $('hl')
+  if (!el || !el.isConnected) return toast('That element is gone. Rescan the page.')
+  if (!visible(el)) return toast('Not visible on the page at this width.')
+  el.scrollIntoView({ block: 'center', behavior: 'instant' })
+  requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect(), f = frame.getBoundingClientRect()
+    Object.assign(hl.style, { left: f.left + r.left - 4 + 'px', top: f.top + r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' })
+    hl.classList.add('show')
+    clearTimeout(hlTimer); hlTimer = setTimeout(() => hl.classList.remove('show'), 2200)
+  })
+}
+
+let toastTimer
+function toast(msg, ms = 2200) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show')
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms)
+}
+const setIssues = (on) => { document.body.classList.toggle('issues', on); store.set('lodestar-seo:issues', on ? '1' : '') }
+setIssues(store.get('lodestar-seo:issues') === '1')
+
+// ============ when to scan ============
+// After the page goes quiet (no DOM changes for a moment), so the app has
+// mounted and useSeo.js has run. Also re-runs on in-page navigation and on
+// HMR edits, since both change the DOM.
+let observer, quietTimer, firstScan = true
+function scheduleScan(delay = 350) {
+  $('scanning').textContent = 'Reading…'
+  clearTimeout(quietTimer)
+  quietTimer = setTimeout(runScan, delay)
+}
+function runScan() {
+  try {
+    const P = scan()
+    if (P) render(P)
+    $('scanning').textContent = ''
+  } catch (err) {
+    $('scanning').textContent = ''
+    $('scanned').textContent = 'Scan failed: ' + err.message
+  }
+}
+frame.addEventListener('load', () => {
+  observer?.disconnect()
+  const doc = frame.contentDocument
+  if (!doc) return
+  observer = new MutationObserver(() => scheduleScan(firstScan ? 350 : 700))
+  observer.observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['content', 'href', 'alt', 'src', 'lang'] })
+  frame.contentWindow.addEventListener('scroll', () => $('hl').classList.remove('show'), { passive: true })
+  scheduleScan(500)
+  firstScan = false
+})
+$('rescan').onclick = () => scheduleScan(0)
+
+// ---------- page picker ----------
+$('origin').textContent = location.host
+const pathInput = $('path')
+function go(p) {
+  p = (p || '/').trim(); if (!p.startsWith('/')) p = '/' + p
+  if (p.startsWith('/__tools') || p.startsWith('/__theme')) p = '/'
+  frame.src = p
+}
+pathInput.addEventListener('change', () => { go(pathInput.value); pathInput.blur() })
+pathInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { go(pathInput.value); pathInput.blur() } })
+pathInput.addEventListener('focus', () => pathInput.select())
+$('open').onclick = () => window.open(frame.contentWindow?.location.href || '/', '_blank')
+setInterval(() => {
+  try {
+    const l = frame.contentWindow.location
+    const p = l.pathname + l.search
+    if (document.activeElement !== pathInput && pathInput.value !== p) pathInput.value = p
+    store.set('lodestar-seo:path', p)
+  } catch {}
+}, 400)
+
+;(async () => {
+  try {
+    C = await LodestarTools.get('seo', 'context')
+    $('routes').replaceChildren(...C.routes.map((r) => h('option', { value: r.path }, r.title)))
+  } catch (err) {
+    C = { routes: [], env: { production: {}, staging: {} }, seo: {}, brand: '' }
+    toast('Couldn\'t read the site config: ' + err.message, 5000)
+  }
+  go(new URLSearchParams(location.search).get('path') || store.get('lodestar-seo:path') || '/')
+})()
+</script>
+</body>
+</html>

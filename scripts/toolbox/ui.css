@@ -1,0 +1,40 @@
+/* Served at /__tools/ui.css — shared look for toolbox tool pages.
+   Same tokens as the theme tool and the sidebar shell. */
+:root {
+  --ui-bg: #f4f4f5; --ui-panel: #ffffff; --ui-text: #18181b; --ui-muted: #71717a;
+  --ui-line: #e4e4e7; --ui-field: #fafafa; --ui-accent: #2e3bd0; --ui-on-accent: #fff;
+  --ui-warn: #b45309; --ui-ok: #15803d; --ui-bad: #b91c1c; --ui-info: #52525b; --ui-hover: #f4f4f5;
+  --ui-warn-bg: #fef3c7; --ui-ok-bg: #dcfce7; --ui-bad-bg: #fee2e2; --ui-info-bg: #f4f4f5;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ui-bg: #0c0c0e; --ui-panel: #17171a; --ui-text: #ececef; --ui-muted: #9a9aa3;
+    --ui-line: #2a2a2f; --ui-field: #111113; --ui-accent: #7c87ff; --ui-on-accent: #0c0c0e;
+    --ui-warn: #fbbf24; --ui-ok: #4ade80; --ui-bad: #f87171; --ui-info: #a1a1aa; --ui-hover: #202024;
+    --ui-warn-bg: #3a2a07; --ui-ok-bg: #0f2e1a; --ui-bad-bg: #3a1212; --ui-info-bg: #232326;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ui-text); background: var(--ui-bg); }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.btn { border: 1px solid var(--ui-line); background: var(--ui-panel); border-radius: 6px; padding: 6px 10px; font-weight: 550; }
+.btn:hover:not(:disabled) { background: var(--ui-hover); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--ui-accent); }
+
+.bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-line); }
+.path { flex: 1; display: flex; align-items: center; min-width: 0; border: 1px solid var(--ui-line); border-radius: 6px; background: var(--ui-field); padding-left: 8px; }
+.path span { color: var(--ui-muted); font: 12px var(--mono); white-space: nowrap; }
+.path input { flex: 1; min-width: 0; border: 0; background: none; font: 12px var(--mono); color: var(--ui-text); padding: 6px 8px 6px 0; outline: none; }
+.path:focus-within { border-color: var(--ui-accent); }
+
+.toast { max-width: min(520px, calc(100vw - 32px)); text-align: center; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--ui-text); color: var(--ui-panel); padding: 8px 14px; border-radius: 8px; font-weight: 550; transition: 0.2s; pointer-events: none; z-index: 10; }
+.toast.show { opacity: 1; transform: translateX(-50%); }
+
+:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }

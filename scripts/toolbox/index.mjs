@@ -21,9 +21,10 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { checkRequest } from './security.mjs'
 import theme from './tools/theme/server.mjs'
+import seo from './tools/seo/server.mjs'
 
 const ROUTE = '/__tools'
-const TOOLS = [theme]
+const TOOLS = [theme, seo]
 const MAX_BODY = 1024 * 1024
 
 const byId = Object.fromEntries(TOOLS.map((t) => [t.id, t]))
@@ -50,7 +51,8 @@ export default function lodestarToolbox() {
   }
 
   const log = (msg) => logger.info(`\x1b[2m[tools]\x1b[0m ${msg}`, { timestamp: true })
-  const ctx = { get root() { return root }, site, log }
+  // what every tool handler gets; server is Vite's dev server
+  const ctx = { get root() { return root }, server: null, site, log }
 
   const send = (res, code, body, type = 'application/json') => {
     res.statusCode = code
@@ -107,6 +109,7 @@ export default function lodestarToolbox() {
     },
 
     configureServer(server) {
+      ctx.server = server
       // flip the off switch without restarting
       server.watcher.on('change', async (file) => {
         if (path.resolve(file) !== siteFile || server.config.isProduction) return
@@ -141,6 +144,7 @@ export default function lodestarToolbox() {
         try {
           if (url === ROUTE || url === ROUTE + '/') return send(res, 200, await shellHtml(), 'text/html; charset=utf-8')
           if (url === ROUTE + '/client.js') return send(res, 200, read(new URL('./client.js', import.meta.url)), 'text/javascript; charset=utf-8')
+          if (url === ROUTE + '/ui.css') return send(res, 200, read(new URL('./ui.css', import.meta.url)), 'text/css; charset=utf-8')
 
           if (apiMatch) {
             const handler = byId[apiMatch[1]]?.api[`${req.method} ${apiMatch[2]}`]
