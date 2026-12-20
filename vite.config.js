@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import svgLoader from 'vite-svg-loader'
 import { imagetools } from 'vite-imagetools'
 import lodestarTheme from './scripts/vite-plugin-theme.mjs'
-import lodestarThemeEditor from './scripts/vite-plugin-theme-editor.mjs'
+import lodestarToolbox from './scripts/toolbox/index.mjs'
 import lodestarBlog from './scripts/vite-plugin-blog.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -30,7 +30,7 @@ export default defineConfig({
 	  svgLoader(),
 	  imagetools(), // build-time resizing for srcset() in composables/useAssets.js
 	  lodestarTheme(), // theme + fonts come from `theme` in src/config/site.js
-	  lodestarThemeEditor(), // dev only: live color editor at /__theme
+	  lodestarToolbox(), // dev only: toolbox at /__tools (theme editor, …); off: `tools = false` in src/config/site.js
 	  lodestarBlog(), // posts for 'blog' pages, from src/content/<folder>/*.md
   ],
   resolve: {

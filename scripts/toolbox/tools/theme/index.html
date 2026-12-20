@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lodestar theme editor</title>
-<!-- Served by scripts/vite-plugin-theme-editor.mjs at /__theme (dev only). -->
+<title>Theme · Lodestar tools</title>
+<!-- The Theme tool in the dev toolbox (/__tools). Served by scripts/toolbox/index.mjs; API in ./server.mjs. -->
+<script src="/__tools/client.js"></script>
 <style>
   :root {
     --ui-bg: #f4f4f5; --ui-panel: #ffffff; --ui-text: #18181b; --ui-muted: #71717a;
@@ -219,9 +220,7 @@ const rows = {}
 
 // ---------- state ----------
 async function load(keepEdits = false) {
-  const res = await fetch('/__theme/api/state', { cache: 'no-store' })
-  const data = await res.json()
-  if (data.error) throw new Error(data.error)
+  const data = await LodestarTools.get('theme', 'state')
   const themeChanged = S && S.theme !== data.theme
   S = data
   const all = { ...S.themeTokens, ...S.handTokens, ...S.editorTokens }
@@ -538,9 +537,7 @@ async function save() {
   if (!dirtyCount()) return
   $('save').disabled = true
   try {
-    const res = await fetch('/__theme/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tokens: current }) })
-    const data = await res.json()
-    if (data.error) throw new Error(data.error)
+    await LodestarTools.post('theme', 'save', { tokens: current })
     await load(true)
     toast('Saved to src/themes/overrides.css')
   } catch (err) {
@@ -584,7 +581,7 @@ $('origin').textContent = location.host
 const pathInput = $('path')
 function go(p) {
   p = (p || '/').trim(); if (!p.startsWith('/')) p = '/' + p
-  if (p.startsWith('/__theme')) p = '/'
+  if (p.startsWith('/__tools') || p.startsWith('/__theme')) p = '/'
   frame.src = p
 }
 pathInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { go(pathInput.value); pathInput.blur() } })

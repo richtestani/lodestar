@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lodestar tools</title>
+<!-- Served by scripts/toolbox/index.mjs at /__tools (dev only). -->
+<style>
+  :root {
+    --ui-bg: #f4f4f5; --ui-panel: #ffffff; --ui-text: #18181b; --ui-muted: #71717a;
+    --ui-line: #e4e4e7; --ui-accent: #2e3bd0; --ui-hover: #f4f4f5; --ui-active: #eef0fd;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ui-bg: #0c0c0e; --ui-panel: #17171a; --ui-text: #ececef; --ui-muted: #9a9aa3;
+      --ui-line: #2a2a2f; --ui-accent: #7c87ff; --ui-hover: #202024; --ui-active: #1f2140;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ui-text);
+    background: var(--ui-bg); display: grid; grid-template-columns: 196px 1fr; overflow: hidden;
+  }
+  body.collapsed { grid-template-columns: 52px 1fr; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  nav { background: var(--ui-panel); border-right: 1px solid var(--ui-line); display: flex; flex-direction: column; min-height: 0; }
+  .brand { display: flex; align-items: center; gap: 9px; padding: 14px 14px 12px; border-bottom: 1px solid var(--ui-line); min-height: 57px; }
+  .brand svg { width: 22px; height: 22px; flex: none; color: var(--ui-accent); }
+  .brand b { display: block; font-size: 13px; font-weight: 650; white-space: nowrap; }
+  .brand small { display: block; font-size: 11.5px; color: var(--ui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+  ul { list-style: none; padding: 8px; display: grid; gap: 2px; flex: 1; align-content: start; overflow-y: auto; }
+  .tool {
+    width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none;
+    border-radius: 7px; padding: 7px 8px; text-align: left; font-weight: 550; white-space: nowrap;
+  }
+  .tool:hover { background: var(--ui-hover); }
+  .tool[aria-current="page"] { background: var(--ui-active); color: var(--ui-accent); }
+  .tool svg { width: 18px; height: 18px; flex: none; }
+  .tool:focus-visible, .collapse:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+  .foot { border-top: 1px solid var(--ui-line); padding: 8px; display: flex; align-items: center; gap: 6px; }
+  .foot span { flex: 1; font-size: 11px; color: var(--ui-muted); padding-left: 6px; white-space: nowrap; overflow: hidden; }
+  .collapse { border: 0; background: none; border-radius: 6px; width: 32px; height: 28px; color: var(--ui-muted); display: grid; place-items: center; flex: none; }
+  .collapse:hover { background: var(--ui-hover); color: var(--ui-text); }
+  .collapse svg { width: 16px; height: 16px; transition: transform 0.15s; }
+
+  body.collapsed .brand { padding-inline: 15px; }
+  body.collapsed .brand div, body.collapsed .tool span, body.collapsed .foot span { display: none; }
+  body.collapsed .tool { justify-content: center; padding-inline: 0; }
+  body.collapsed .foot { justify-content: center; }
+  body.collapsed .collapse svg { transform: rotate(180deg); }
+
+  main { position: relative; min-width: 0; min-height: 0; }
+  main iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--ui-bg); }
+  main iframe[hidden] { display: none; }
+
+  @media (max-width: 760px) {
+    body, body.collapsed { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--ui-line); }
+    .brand { border-bottom: 0; min-height: 0; padding: 8px 12px; }
+    .brand div, .foot { display: none; }
+    ul { display: flex; padding: 6px; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<!--TOOLS-DATA-->
+<nav aria-label="Tools">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.1 7.4 7.4 3.1-7.4 3.1L12 22.5l-2.1-7.4L2.5 12l7.4-3.1z"/></svg>
+    <div><b>Lodestar tools</b><small id="site"></small></div>
+  </div>
+  <ul id="list"></ul>
+  <div class="foot">
+    <span title="Exists only under npm run dev, and only answers this computer">Dev only · this computer</span>
+    <button class="collapse" id="collapse" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+    </button>
+  </div>
+</nav>
+<main id="frames"></main>
+
+<script>
+const { brand, tools } = JSON.parse(document.getElementById('tools-data').textContent)
+const $ = (id) => document.getElementById(id)
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } }
+
+$('site').textContent = brand || location.host
+if (brand) document.title = `Lodestar tools · ${brand}`
+
+const buttons = {}
+const frames = {}
+for (const t of tools) {
+  const li = document.createElement('li')
+  const b = document.createElement('button')
+  b.className = 'tool'
+  b.title = t.description || t.title
+  b.innerHTML = t.icon // from the tool's own server.mjs
+  const label = document.createElement('span')
+  label.textContent = t.title
+  b.append(label)
+  b.addEventListener('click', () => { location.hash = t.id })
+  li.append(b)
+  $('list').append(li)
+  buttons[t.id] = b
+}
+
+// Each tool keeps its own frame once opened, so switching tools never
+// throws away unsaved work.
+function show(id) {
+  if (!buttons[id]) id = tools[0]?.id
+  if (!id) return
+  if (!frames[id]) {
+    const f = document.createElement('iframe')
+    f.title = tools.find(t => t.id === id).title
+    const q = location.search // e.g. ?path=/about for the theme preview
+    f.src = `/__tools/${id}/${q}`
+    $('frames').append(f)
+    frames[id] = f
+  }
+  for (const [k, f] of Object.entries(frames)) f.hidden = k !== id
+  for (const [k, b] of Object.entries(buttons)) {
+    if (k === id) b.setAttribute('aria-current', 'page')
+    else b.removeAttribute('aria-current')
+  }
+  store.set('lodestar-tools:last', id)
+  frames[id].focus()
+}
+addEventListener('hashchange', () => show(location.hash.slice(1)))
+show(location.hash.slice(1) || store.get('lodestar-tools:last'))
+
+const setCollapsed = (on) => {
+  document.body.classList.toggle('collapsed', on)
+  $('collapse').setAttribute('aria-expanded', !on)
+  $('collapse').title = on ? 'Expand sidebar' : 'Collapse sidebar'
+  store.set('lodestar-tools:collapsed', on ? '1' : '')
+}
+$('collapse').onclick = () => setCollapsed(!document.body.classList.contains('collapsed'))
+setCollapsed(store.get('lodestar-tools:collapsed') === '1')
+</script>
+</body>
+</html>

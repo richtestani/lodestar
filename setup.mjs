@@ -248,6 +248,8 @@ function genSiteJs(a) {
     `// Change any time: colors, type and fonts all follow (dev reloads on save).\n` +
     `// Per-site tweaks like an accent color live in src/themes/overrides.css.\n` +
     `export const theme = ${JSON.stringify(data.theme)} // ${THEMES.join(' | ')}\n\n` +
+    `// Dev-only toolbox at /__tools while \`npm run dev\` runs. false turns it off.\n` +
+    `export const tools = true\n\n` +
     `export const contact = ${toJs(data.contact)}\n\n` +
     `export const social = ${toJs(data.social)}\n\n` +
     `export const seo = ${toJs(data.seo)}\n\n` +

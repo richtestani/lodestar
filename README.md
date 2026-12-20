@@ -355,21 +355,47 @@ with no matching file fails the build instead of quietly doing nothing.
 Per-site tweaks such as a brand accent go in `src/themes/overrides.css`, which
 layers on top of whichever theme is active and survives a switch.
 
-### Theme editor (dev only)
+### Toolbox (dev only)
 
-With `npm run dev` running, open **`/__theme`** (the address is printed under
-Vite's `Local:` line). The site loads in a frame beside every color token from
-the contract, plus the optional accents and any other color tokens the theme
-defines. Changes show instantly; **Save** (or ⌘S / Ctrl+S) writes only what
-differs from the theme into a marked block at the end of `overrides.css`, so
-the theme file is never touched. Also in the editor: page path and
-Full/Desktop/Tablet/Phone widths, **Hold to compare** against the theme's
-original colors, **Copy CSS** for the `:root` block, and WCAG contrast
-ratios for the pairs the site actually uses. **Shuffle from Primary** builds a whole
-light or dark palette around your brand color: neutrals tinted toward its
-hue, text and accents adjusted until they pass contrast. Lock any color to
-keep it through shuffles; ↶ steps back. It's served by
-`scripts/vite-plugin-theme-editor.mjs` and doesn't exist in builds.
+With `npm run dev` running, open **`/__tools`** (the address is printed under
+Vite's `Local:` line). It's one page with a sidebar of tools; each tool keeps
+its state while you switch between them, and the sidebar collapses to icons.
+The old `/__theme` address redirects to the Theme tool.
+
+The toolbox exists only under `npm run dev`. It isn't part of `vite build` or
+`vite preview`, nothing in `src/` imports it, and it switches itself off if
+`NODE_ENV` is `production`. Its APIs only answer requests from this computer
+(loopback address, `localhost`-style host name). Anything that saves or runs
+something also needs the request's `Origin` to be the dev server and its
+`Referer` to be a toolbox page, plus a header and a JSON body that a
+cross-site form can't send. The toolbox refuses CORS preflights, and other
+sites can't frame its pages. Refused requests are logged in the dev server's
+terminal.
+
+To turn it off, set `export const tools = false` in `src/config/site.js` (this
+takes effect as soon as you save the file) or run `LODESTAR_TOOLS=0 npm run dev`.
+When it's off, `/__tools` doesn't exist.
+
+The code lives in `scripts/toolbox/`: `index.mjs` (the Vite plugin and
+routing), `security.mjs` (the checks above), `shell.html` (the sidebar page),
+`client.js` (the fetch helper that tool pages use) and `tools/<name>/` (each
+tool's `server.mjs` API and `index.html` UI). To add a tool, make a folder
+like `tools/theme/` and add it to `TOOLS` in `index.mjs`. `GET` actions read;
+`POST` actions get the stricter checks.
+
+#### Theme
+
+The site loads in a frame beside every color token from the contract, plus
+the optional accents and any other color tokens the theme defines. Changes
+show instantly. **Save** (or ⌘S / Ctrl+S) writes only what differs from the
+theme into a marked block at the end of `overrides.css`, so the theme file is
+never touched. The tool also has a page path field, Full/Desktop/Tablet/Phone
+widths, **Hold to compare** against the theme's original colors, **Copy CSS**
+for the `:root` block, and WCAG contrast ratios for the color pairs the site
+actually uses. **Shuffle from Primary** builds a whole light or dark palette
+around your brand color: neutrals are tinted toward its hue, and text and
+accents are adjusted until they pass contrast. Lock any color to keep it
+through shuffles; ↶ steps back.
 
 To make your own theme, copy a theme file, change the tokens listed in
 `src/themes/_tokens.css` (that's the whole contract), and point `theme` at its

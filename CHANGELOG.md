@@ -7,6 +7,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Security
+- **Theme editor save had no cross-site protection.** Any web page open in
+  your browser could POST to it while `npm run dev` ran and rewrite
+  `overrides.css`. Its endpoints now live behind the toolbox's checks:
+  loopback only, Origin and Referer must be the toolbox, a custom header and
+  a JSON body are required, and preflights and framing are refused.
+
 ### Added
 - **Blog.** A `view: 'blog'` page lists Markdown posts from
   `src/content/<folder>/` (folder defaults to the slug, so the section can be
@@ -14,6 +21,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   RSS feed and sitemap entries. Drafts and future-dated posts show in dev with
   a badge and are left out of the build entirely. `setup.mjs` asks whether a
   site needs one.
+- **Dev toolbox** at `/__tools`: one page with a sidebar of tools
+  (`scripts/toolbox/`). It exists only under `npm run dev`, only answers this
+  computer, and turns off with `export const tools = false` in
+  `src/config/site.js` or `LODESTAR_TOOLS=0`.
 - **Theme editor** at `/__theme` in dev: edit the active theme's color
   tokens live against the real site, check contrast, and save the changes to
   `src/themes/overrides.css` (`scripts/vite-plugin-theme-editor.mjs`).
@@ -146,6 +157,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 Features: more row content, cards rows and a dark tone
 
 ### Changed
+- **Theme editor moved into the toolbox** as its first tool (`/__tools#theme`).
+  `/__theme` redirects there. `scripts/vite-plugin-theme-editor.mjs` and
+  `scripts/theme-editor.html` are replaced by `scripts/toolbox/`.
 - **CSP** in `deploy/nginx.conf.txt` adds `media-src 'self'` and `'self'` to
   `frame-src` so local video/audio play and inline PDFs render. Update the
   header on existing servers before using inline PDFs. `frame-src` also adds

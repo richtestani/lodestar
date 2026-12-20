@@ -21,6 +21,10 @@ export const brand = {
 // save). Per-site tweaks such as an accent color go in themes/overrides.css.
 export const theme = 'north' // north | fresh | pulse | harvest
 
+// Dev-only toolbox at /__tools (theme editor and more) while `npm run dev`
+// runs. Never part of a build. false turns it off.
+export const tools = true
+
 // Feeds footer, contact form, map
 export const contact = {
   email:    'hello@dovetail.co',
