@@ -6,7 +6,7 @@
 // A page, however it was read:
 //   { route, title, images: [{ src, alt, decorative }],
 //     links: ['/about', '/shop/mug#reviews', …],   // internal only
-//     placeholders: ['ph-wide-01', …] }
+//     placeholders: ['ph-wide-01', 'picsum.photos/seed/x/400/400', …] }
 // alt is null when the attribute is missing; decorative means
 // aria-hidden / role="presentation" / role="none".
 // ============================================================
@@ -23,6 +23,13 @@ export const row = (id, label, status, detail, items = []) => ({ id, label, stat
 // Bundled placeholder file names, in dev URLs (/src/assets/placeholders/ph-wide-01.webp)
 // and built ones (/assets/ph-wide-01-a1B2c3.webp)
 export const PLACEHOLDER_RE = /\/(ph-[a-z]+-\d{2})(?:-[\w-]+)?\.(?:webp|png|jpe?g|svg)/g
+
+// Placeholder photo services (picsum.photos/seed/team-1/400/400 and the like)
+export const STOCK_PLACEHOLDER_RE = /https?:\/\/(?:[\w-]+\.)?(?:picsum\.photos|placehold\.co|placehold\.it|via\.placeholder\.com|placekitten\.com|dummyimage\.com|loremflickr\.com|source\.unsplash\.com|fakeimg\.pl|placeimg\.com)\/[^\s"'()<>]*/gi
+// -> ['picsum.photos/seed/team-1/400/400', …] found anywhere in the page's HTML
+export function stockPlaceholders(html) {
+  return [...new Set([...String(html).matchAll(STOCK_PLACEHOLDER_RE)].map((m) => m[0].replace(/^https?:\/\//, '').replace(/&amp;/g, '&')))]
+}
 
 // '/about/', '/about?x#y' and '/about' are the same page
 export function normPath(p) {
@@ -48,6 +55,7 @@ export function pageRows(pages, { known }) {
     ? row('placeholders', 'Placeholder images', 'fail',
       `${phNames.size} placeholder image${phNames.size === 1 ? '' : 's'} on ${ph.length} page${ph.length === 1 ? '' : 's'}. Replace them with real images.`,
       ph.map((p) => ({ text: p.placeholders.join(', '), route: p.route })))
+    // (bundled ph-… files and photos from placeholder services like picsum.photos)
     : row('placeholders', 'Placeholder images', 'pass', 'None in use.'))
 
   // alt text

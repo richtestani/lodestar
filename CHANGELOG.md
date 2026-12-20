@@ -21,6 +21,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   RSS feed and sitemap entries. Drafts and future-dated posts show in dev with
   a badge and are left out of the build entirely. `setup.mjs` asks whether a
   site needs one.
+- **Launch check finds placeholder photo services**: images from
+  picsum.photos, placehold.co, via.placeholder.com and similar now count as
+  placeholder images, as well as the bundled `ph-…` files.
 - **Publish**: `npm run publish` builds, runs the launch check and rsyncs
   `public/` to the server over SSH, refusing uncommitted work and asking
   about unpushed commits or failing launch-check items. `publish.config.js`

@@ -83,9 +83,10 @@ ${body.join('\n')}
 `
 }
 
-function git(root, args) {
+function git(root, args, { keepIndent = false } = {}) {
   const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' })
-  return r.status === 0 ? r.stdout.trim() : null
+  if (r.status !== 0) return null
+  return keepIndent ? r.stdout.trimEnd() : r.stdout.trim()
 }
 
 // -> { repo, branch, commit, subject, dirty: [lines], upstream, ahead }
@@ -97,7 +98,7 @@ export function gitState(root) {
     branch: git(root, ['rev-parse', '--abbrev-ref', 'HEAD']),
     commit: git(root, ['rev-parse', '--short', 'HEAD']),
     subject: git(root, ['log', '-1', '--format=%s']),
-    dirty: (git(root, ['status', '--porcelain']) || '').split('\n').filter(Boolean),
+    dirty: (git(root, ['status', '--porcelain'], { keepIndent: true }) || '').split('\n').filter(Boolean), // ' M file' keeps its column
     upstream,
     ahead: upstream ? Number(git(root, ['rev-list', '--count', '@{u}..HEAD']) || 0) : null,
   }

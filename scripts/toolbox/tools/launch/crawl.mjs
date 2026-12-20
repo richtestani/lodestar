@@ -5,7 +5,7 @@
 // Used by the Launch check tool and by Publish (before you confirm).
 // Needs /__tools/client.js on the page.
 // ============================================================
-import { pageRows, sortRows, summarize, normPath, PLACEHOLDER_RE } from './rules.mjs'
+import { pageRows, sortRows, summarize, normPath, PLACEHOLDER_RE, stockPlaceholders } from './rules.mjs'
 
 function extract(f, route, placeholderMap) {
   const doc = f.contentDocument, win = f.contentWindow
@@ -23,7 +23,7 @@ function extract(f, route, placeholderMap) {
   const html = doc.body.innerHTML
   const found = new Set([...html.matchAll(PLACEHOLDER_RE)].map((m) => m[1]))
   for (const [url, name] of Object.entries(placeholderMap)) if (html.includes(url)) found.add(name)
-  return { route, title: doc.title, images, links, placeholders: [...found].sort() }
+  return { route, title: doc.title, images, links, placeholders: [...[...found].sort(), ...stockPlaceholders(html)] }
 }
 
 function visit(f, route, placeholderMap) {

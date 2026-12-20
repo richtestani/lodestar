@@ -6,7 +6,7 @@
 // ============================================================
 import fs from 'node:fs'
 import path from 'node:path'
-import { row } from './rules.mjs'
+import { row, stockPlaceholders } from './rules.mjs'
 import { rootTokens, checkPairs } from './contrast.mjs'
 
 const PLACEHOLDER_HOST = /(^|\.)example\.(com|org|net)$/i
@@ -203,6 +203,7 @@ export function readBuiltPages(outDir, { siteUrl = '' } = {}) {
       if (href.startsWith('/') && !href.startsWith('//')) links.push(href)
     }
     const placeholders = [...new Set([...html.matchAll(/\/assets\/(ph-[a-z]+-\d{2})-[\w-]+\.(?:webp|png|jpe?g|svg)/g)].map((m) => m[1]))].sort()
+    placeholders.push(...stockPlaceholders(body))
     pages.push({ route, title: decode(html.match(/<title>([^<]*)/i)?.[1] || ''), images, links, placeholders })
   }
   return { pages, known }
