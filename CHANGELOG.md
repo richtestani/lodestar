@@ -21,6 +21,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   RSS feed and sitemap entries. Drafts and future-dated posts show in dev with
   a badge and are left out of the build entirely. `setup.mjs` asks whether a
   site needs one.
+- **Launch check**: pass/warn/fail rows for site URL, search-engine setting,
+  placeholder images, SEO descriptions, alt text, broken internal links,
+  contact form endpoint, sample blog posts, sample contact details and color
+  contrast. Live in the toolbox (it visits every page; the sidebar shows the
+  fail count) and printed at the end of `npm run build` from the prerendered
+  HTML. `npm run launch-check [-- --strict | --json]` runs it alone.
+  The template's sample posts are marked `sample: true`.
 - **SEO review** tool in the toolbox: reviews any page as rendered,
   covering title and description length, canonical, robots, Open Graph and
   Twitter tags, JSON-LD, heading outline, alt text, word count and links,

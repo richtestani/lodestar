@@ -2,6 +2,7 @@
 title: Why we started writing things down
 date: 2026-11-30
 description: A placeholder post. Replace it with your first real one, or delete it.
+sample: true
 ---
 
 This is a sample post. Each Markdown file in `src/content/blog/` becomes a page at `/blog/<file-name>`, so this one lives at `/blog/welcome`.

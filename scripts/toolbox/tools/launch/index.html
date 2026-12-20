@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch check · Lodestar tools</title>
+<!-- The Launch check tool in the dev toolbox (/__tools). Config checks come
+     from ./server.mjs; page checks run here with the build's own rules
+     (scripts/launch-check/rules.mjs). `npm run build` prints the same report. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<script src="/__tools/client.js"></script>
+<style>
+  body { overflow-y: auto; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 22px 24px 60px; }
+  header { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  header .t { flex: 1; min-width: 220px; }
+  h1 { font-size: 17px; font-weight: 650; }
+  .sub { color: var(--ui-muted); font-size: 12.5px; margin-top: 2px; }
+  .summary { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .count { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px 3px 4px; border-radius: 99px; background: var(--ui-panel); border: 1px solid var(--ui-line); }
+  .progress { height: 3px; background: var(--ui-line); border-radius: 2px; overflow: hidden; margin-top: 14px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--ui-accent); transition: width 0.2s; }
+  .progress[hidden] { display: none; }
+
+  .st { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 11px/1 system-ui, sans-serif; flex: none; }
+  .st.pass { background: var(--ui-ok-bg); color: var(--ui-ok); }
+  .st.warn { background: var(--ui-warn-bg); color: var(--ui-warn); }
+  .st.fail { background: var(--ui-bad-bg); color: var(--ui-bad); }
+  .st.info, .st.wait { background: var(--ui-info-bg); color: var(--ui-info); }
+  .st.wait { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+
+  .rows { margin-top: 18px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 12px 16px; }
+  .row + .row { border-top: 1px solid var(--ui-line); }
+  .row .lbl { font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+  .row .word { margin-left: auto; font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
+  .row.pass .word { color: var(--ui-ok); } .row.warn .word { color: var(--ui-warn); } .row.fail .word { color: var(--ui-bad); } .row.info .word, .row.wait .word { color: var(--ui-muted); }
+  .row .detail { margin-top: 2px; color: var(--ui-muted); font-size: 12.5px; }
+  .row.fail .detail, .row.warn .detail { color: var(--ui-text); }
+  .items { list-style: none; padding: 0; margin: 8px 0 2px; display: grid; gap: 4px; }
+  .items li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12.5px; }
+  .items .where { font: 11.5px var(--mono); color: var(--ui-muted); }
+  .chip { border: 1px solid var(--ui-line); background: var(--ui-field); border-radius: 5px; padding: 1px 7px; font: 11.5px var(--mono); }
+  .chip:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+  .more { border: 0; background: none; color: var(--ui-accent); font-size: 12px; padding: 2px 0; }
+  .foot { margin-top: 14px; font-size: 12px; color: var(--ui-muted); }
+  .foot code { font: 11.5px var(--mono); }
+  .crawler { position: fixed; left: -20000px; top: 0; width: 1280px; height: 900px; border: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <h1>Launch check</h1>
+      <div class="sub" id="sub">Starting…</div>
+      <div class="summary" id="summary"></div>
+    </div>
+    <button class="btn primary" id="run" disabled>Run again</button>
+  </header>
+  <div class="progress" id="progress" hidden><i id="bar"></i></div>
+  <div class="rows" id="rows"></div>
+  <p class="foot">The same checks print at the end of <code>npm run build</code>, reading the prerendered pages instead of the dev server. Click a page to open it in SEO review.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { pageRows, sortRows, summarize, normPath, PLACEHOLDER_RE, row } from '/__tools/launch/rules.mjs'
+
+const $ = (id) => document.getElementById(id)
+const GLYPH = { pass: '✓', warn: '!', fail: '✕', info: '–', wait: '…' }
+const WORD = { pass: 'pass', warn: 'warn', fail: 'fail', info: 'n/a', wait: 'checking' }
+
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue
+    if (k === 'class') el.className = v
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else el.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid))
+  return el
+}
+const badge = (s) => h('span', { class: `st ${s}`, 'aria-hidden': 'true' }, GLYPH[s])
+const openTool = (tool, path) => parent.postMessage({ type: 'lodestar-tools:open', tool, path }, location.origin)
+
+function render(rows) {
+  const done = rows.filter((r) => r.status !== 'wait')
+  const s = summarize(done)
+  $('summary').replaceChildren(...[['fail', 'to fix'], ['warn', 'to check'], ['pass', 'good']].map(([k, w]) => h('span', { class: 'count' }, badge(k), `${s[k]} ${w}`)))
+  $('rows').replaceChildren(...sortRows(rows).map(rowEl))
+}
+
+function rowEl(r) {
+  const open = r.status === 'fail' || r.status === 'warn'
+  const list = h('ul', { class: 'items' })
+  const LIMIT = 6
+  const draw = (all) => list.replaceChildren(...(all ? r.items : r.items.slice(0, LIMIT)).map(itemEl),
+    ...(!all && r.items.length > LIMIT ? [h('li', {}, h('button', { class: 'more', onclick: () => draw(true) }, `Show all ${r.items.length}`))] : []))
+  if (open && r.items.length) draw(false)
+  return h('div', { class: `row ${r.status}` }, badge(r.status),
+    h('div', {}, h('div', { class: 'lbl' }, r.label, h('span', { class: 'word' }, WORD[r.status])),
+      h('div', { class: 'detail' }, r.detail), open && r.items.length ? list : null))
+}
+
+function itemEl(it) {
+  return h('li', {},
+    it.route ? h('button', { class: 'chip', title: 'Open in SEO review', onclick: () => openTool('seo', it.route) }, it.route) : null,
+    h('span', {}, it.text),
+    it.tool ? h('button', { class: 'chip', onclick: () => openTool(it.tool) }, `Open ${it.where}`) : it.where ? h('span', { class: 'where' }, it.where) : null)
+}
+
+// ---------- reading pages in a hidden frame ----------
+let placeholderMap = {} // dev URL -> placeholder name, from the server
+function extract(f, route) {
+  const doc = f.contentDocument, win = f.contentWindow
+  const images = [...doc.body.querySelectorAll('img')].map((img) => ({
+    src: img.currentSrc || img.getAttribute('src') || '', alt: img.getAttribute('alt'),
+    decorative: img.getAttribute('aria-hidden') === 'true' || /^(presentation|none)$/i.test(img.getAttribute('role') || ''),
+  }))
+  const links = []
+  for (const a of doc.body.querySelectorAll('a[href]')) {
+    let u
+    try { u = new URL(a.getAttribute('href'), win.location.href) } catch { continue }
+    if (u.origin === location.origin && !u.pathname.startsWith('/__tools')) links.push(u.pathname + u.search)
+  }
+  const html = doc.body.innerHTML
+  const found = new Set([...html.matchAll(PLACEHOLDER_RE)].map((m) => m[1]))
+  for (const [url, name] of Object.entries(placeholderMap)) if (html.includes(url)) found.add(name)
+  const placeholders = [...found].sort()
+  return { route, title: doc.title, images, links, placeholders }
+}
+
+function visit(f, route) {
+  return new Promise((resolve) => {
+    let done = false, quiet, hard, obs
+    const finish = () => {
+      if (done) return
+      done = true
+      clearTimeout(quiet); clearTimeout(hard); obs?.disconnect()
+      try { resolve(extract(f, route)) } catch (e) { resolve({ route, images: [], links: [], placeholders: [], error: e.message }) }
+    }
+    f.onload = () => {
+      // wait until the app has rendered: no DOM changes for 400ms (6s at most)
+      obs = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, 400) })
+      obs.observe(f.contentDocument.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'alt', 'href'] })
+      quiet = setTimeout(finish, 700)
+      hard = setTimeout(finish, 6000)
+    }
+    f.src = route
+  })
+}
+
+// a link to a file (has an extension) that isn't a known route: ask the dev server
+async function fileExists(p) {
+  try {
+    const res = await fetch(p, { method: 'HEAD', cache: 'no-store' })
+    return res.ok && !/text\/html/.test(res.headers.get('content-type') || '')
+  } catch { return false }
+}
+
+let running = false
+async function run() {
+  if (running) return
+  running = true
+  $('run').disabled = true
+  const started = Date.now()
+  try {
+    $('sub').textContent = 'Reading config…'
+    const S = await LodestarTools.get('launch', 'static')
+    placeholderMap = S.placeholders || {}
+    const waiting = ['placeholders', 'alt-text', 'links'].map((id) => row(id, { placeholders: 'Placeholder images', 'alt-text': 'Image alt text', links: 'Internal links' }[id], 'wait', 'Visiting pages…'))
+    render([...S.rows, ...waiting])
+
+    const live = S.routes.filter((r) => !r.hidden)
+    const f = h('iframe', { class: 'crawler', 'aria-hidden': 'true', tabindex: '-1', title: 'Launch check crawler' })
+    document.body.append(f)
+    $('progress').hidden = false
+    const pages = []
+    for (const [i, r] of live.entries()) {
+      $('sub').textContent = `Checking pages ${i + 1} of ${live.length}: ${r.path}`
+      $('bar').style.width = `${(i / live.length) * 100}%`
+      pages.push(await visit(f, r.path))
+    }
+    f.remove()
+    $('bar').style.width = '100%'
+
+    // Drafts and scheduled posts count as existing: in dev the blog lists and
+    // links them, and the build drops those links along with the posts.
+    const known = new Set([...S.routes.map((r) => normPath(r.path)), ...S.generated.map(normPath)])
+    const unknownFiles = [...new Set(pages.flatMap((p) => p.links).map(normPath))]
+      .filter((p) => !known.has(p) && /\.[a-z0-9]{2,5}$/i.test(p))
+    for (const p of unknownFiles) if (await fileExists(p)) known.add(p)
+
+    const rows = [...S.rows, ...pageRows(pages, { known })]
+    render(rows)
+    const s = summarize(rows)
+    parent.postMessage({ type: 'lodestar-tools:badge', tool: 'launch', count: s.fail }, location.origin)
+    $('sub').textContent = `${live.length} page${live.length === 1 ? '' : 's'} checked in ${((Date.now() - started) / 1000).toFixed(1)}s · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+  } catch (err) {
+    $('sub').textContent = 'Check failed: ' + err.message
+  } finally {
+    $('progress').hidden = true
+    $('bar').style.width = '0'
+    running = false
+    $('run').disabled = false
+  }
+}
+$('run').onclick = run
+run()
+</script>
+</body>
+</html>

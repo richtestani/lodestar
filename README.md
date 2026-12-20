@@ -323,6 +323,10 @@ that builds; add a time (`2026-12-20 09:00`) or an offset
 **first build after its date**, so if you post ahead, rebuild on a schedule
 (for example a daily scheduled job on Forge that runs `npm run build`).
 
+**Sample posts.** The two posts the template ships with have `sample: true` in
+their frontmatter. The launch check flags them until you delete or rewrite them
+(remove the line once a post is really yours).
+
 The build also writes an RSS feed at `/blog/feed.xml` (needs `VITE_SITE_URL`)
 and links it from every page, and lists each post in the sitemap. Options on the
 page: `eyebrow`, `title`, `intro`, `perPage` (default 10), `readingTime: false`,
@@ -429,6 +433,35 @@ those, the tool reads `VITE_SITE_URL` and `VITE_ROBOTS` from
 `.env.production` and `.env.staging` and reports what the build will use.
 For example, it warns if the site URL is still example.com and fails if
 production is set to `noindex`.
+
+#### Launch check
+
+One pass/warn/fail row for each thing to sort out before a site goes live:
+
+| Row | Fails or warns when |
+|---|---|
+| Site URL | `VITE_SITE_URL` in `.env.production` is empty, still example.com, or not https |
+| Search engines | production's `VITE_ROBOTS` says `noindex` |
+| Placeholder images | any page still shows a bundled `ph-…` image |
+| SEO descriptions | a page or post has no `seo.description` of its own |
+| Image alt text | an image has no `alt` attribute (`alt=""` counts as decorative) |
+| Internal links | a link goes to a page or file that doesn't exist |
+| Contact form | a form has no endpoint (`contact.formspree` or its own `endpoint`) |
+| Sample blog posts | a post marked `sample: true` (or one of the template's samples) is still there |
+| Sample contact details | the phone is a 555 number or the email a sample address |
+| Color contrast | a color pair the site uses is below 4.5:1 (same pairs as the Theme tool) |
+
+In the toolbox it visits every page in a hidden frame, which takes a few
+seconds. A red count on the sidebar shows how many rows fail. Click a page to
+open it in SEO review, or a contrast row to open the Theme tool.
+
+The same check prints at the end of **`npm run build`**, reading the
+prerendered pages in `public/` instead of the dev server. It never fails the
+build. Run it on its own with `npm run launch-check`, and add `--strict` to
+exit with an error when anything fails, or `--json` for machine-readable output.
+The code is in `scripts/launch-check/`: `rules.mjs` holds the page checks
+(shared by the browser and the build), `index.mjs` the config and file checks,
+and `contrast.mjs` the color math.
 
 To make your own theme, copy a theme file, change the tokens listed in
 `src/themes/_tokens.css` (that's the whole contract), and point `theme` at its

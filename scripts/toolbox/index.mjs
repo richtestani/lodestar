@@ -22,9 +22,10 @@ import { pathToFileURL } from 'node:url'
 import { checkRequest } from './security.mjs'
 import theme from './tools/theme/server.mjs'
 import seo from './tools/seo/server.mjs'
+import launch from './tools/launch/server.mjs'
 
 const ROUTE = '/__tools'
-const TOOLS = [theme, seo]
+const TOOLS = [theme, seo, launch]
 const MAX_BODY = 1024 * 1024
 
 const byId = Object.fromEntries(TOOLS.map((t) => [t.id, t]))
@@ -156,6 +157,14 @@ export default function lodestarToolbox() {
           const pageMatch = url.match(/^\/__tools\/([a-z0-9-]+)\/?$/)
           const tool = pageMatch && byId[pageMatch[1]]
           if (tool && !mutating) return send(res, 200, read(tool.page), 'text/html; charset=utf-8')
+
+          // a tool's own static files (only the ones it lists in `assets`)
+          const assetMatch = url.match(/^\/__tools\/([a-z0-9-]+)\/([\w.-]+)$/)
+          const asset = assetMatch && !mutating && byId[assetMatch[1]]?.assets?.[assetMatch[2]]
+          if (asset) {
+            const type = /\.m?js$/.test(assetMatch[2]) ? 'text/javascript' : /\.css$/.test(assetMatch[2]) ? 'text/css' : 'text/plain'
+            return send(res, 200, read(asset), `${type}; charset=utf-8`)
+          }
 
           return send(res, 404, { error: 'not found' })
         } catch (err) {

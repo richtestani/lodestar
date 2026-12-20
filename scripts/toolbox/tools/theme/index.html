@@ -585,6 +585,11 @@ function go(p) {
   frame.src = p
 }
 pathInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { go(pathInput.value); pathInput.blur() } })
+
+// the toolbox can ask this tool to show another page (e.g. from Launch check)
+addEventListener('message', (e) => {
+  if (e.origin === location.origin && e.source === parent && e.data?.type === 'lodestar-tools:navigate' && typeof e.data.path === 'string') go(e.data.path)
+})
 $('open').onclick = () => window.open(frame.contentWindow?.location.href || '/', '_blank')
 
 const stage = $('stage')

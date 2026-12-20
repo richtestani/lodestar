@@ -8,10 +8,11 @@
 	"scripts": {
 		"new": "node setup.mjs",
 		"dev": "vite",
-		"build": "vite build && node scripts/prerender.mjs production",
+		"build": "vite build && node scripts/prerender.mjs production && node scripts/launch-check.mjs production",
 		"build:staging": "vite build --mode staging && node scripts/prerender.mjs staging",
 		"preview": "vite preview",
-		"placeholders": "node scripts/placeholders.mjs"
+		"placeholders": "node scripts/placeholders.mjs",
+		"launch-check": "node scripts/launch-check.mjs production"
 	},
 	"dependencies": {
 		"markdown-it": "^14.3.3",

@@ -1,0 +1,106 @@
+// ============================================================
+// launch-check/rules.mjs — the page checks, shared by the toolbox
+// (runs in the browser on the live dev pages) and `npm run build`
+// (runs in Node on the prerendered HTML). Plain ESM, no imports.
+//
+// A page, however it was read:
+//   { route, title, images: [{ src, alt, decorative }],
+//     links: ['/about', '/shop/mug#reviews', …],   // internal only
+//     placeholders: ['ph-wide-01', …] }
+// alt is null when the attribute is missing; decorative means
+// aria-hidden / role="presentation" / role="none".
+// ============================================================
+
+// The order rows appear in, wherever they're shown
+export const ORDER = [
+  'site-url', 'robots', 'placeholders', 'descriptions', 'alt-text', 'links',
+  'contact-form', 'sample-posts', 'sample-contact', 'contrast',
+]
+export const STATUS_RANK = { fail: 3, warn: 2, info: 1, pass: 0 }
+
+export const row = (id, label, status, detail, items = []) => ({ id, label, status, detail, items })
+
+// Bundled placeholder file names, in dev URLs (/src/assets/placeholders/ph-wide-01.webp)
+// and built ones (/assets/ph-wide-01-a1B2c3.webp)
+export const PLACEHOLDER_RE = /\/(ph-[a-z]+-\d{2})(?:-[\w-]+)?\.(?:webp|png|jpe?g|svg)/g
+
+// '/about/', '/about?x#y' and '/about' are the same page
+export function normPath(p) {
+  let s = String(p || '').split('#')[0].split('?')[0]
+  try { s = decodeURI(s) } catch {}
+  if (s.length > 1) s = s.replace(/\/+$/, '')
+  return s || '/'
+}
+
+const fileName = (src) => {
+  const s = String(src || '').split('?')[0].split('#')[0]
+  try { return decodeURIComponent(s.split('/').pop()) || s } catch { return s.split('/').pop() || s }
+}
+
+// pages: as above. known: Set of normalized paths that exist (pages and files).
+export function pageRows(pages, { known }) {
+  const rows = []
+
+  // placeholders
+  const ph = pages.filter((p) => p.placeholders?.length)
+  const phNames = new Set(ph.flatMap((p) => p.placeholders))
+  rows.push(ph.length
+    ? row('placeholders', 'Placeholder images', 'fail',
+      `${phNames.size} placeholder image${phNames.size === 1 ? '' : 's'} on ${ph.length} page${ph.length === 1 ? '' : 's'}. Replace them with real images.`,
+      ph.map((p) => ({ text: p.placeholders.join(', '), route: p.route })))
+    : row('placeholders', 'Placeholder images', 'pass', 'None in use.'))
+
+  // alt text
+  const noAlt = []
+  let total = 0
+  for (const p of pages) {
+    for (const img of p.images || []) {
+      if (img.decorative) continue
+      total++
+      if (img.alt == null) noAlt.push({ text: fileName(img.src), route: p.route })
+    }
+  }
+  rows.push(noAlt.length
+    ? row('alt-text', 'Image alt text', 'fail',
+      `${noAlt.length} image${noAlt.length === 1 ? ' has' : 's have'} no alt attribute. Describe the image, or use alt="" if it's decorative.`, noAlt)
+    : row('alt-text', 'Image alt text', 'pass', total ? `All ${total} images have alt.` : 'No images found.'))
+
+  // internal links
+  const broken = []
+  const seen = new Set()
+  for (const p of pages) {
+    for (const href of p.links || []) {
+      const target = normPath(href)
+      const key = p.route + ' ' + target
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (!known.has(target)) broken.push({ text: `→ ${target}`, route: p.route })
+    }
+  }
+  const linkCount = new Set(pages.flatMap((p) => (p.links || []).map(normPath))).size
+  if (broken.length) {
+    rows.push(row('links', 'Internal links', 'fail',
+      `${broken.length} link${broken.length === 1 ? ' goes' : 's go'} to a page or file that doesn't exist.`, broken))
+  } else {
+    rows.push(row('links', 'Internal links', 'pass', `${linkCount} internal link target${linkCount === 1 ? '' : 's'} across ${pages.length} page${pages.length === 1 ? '' : 's'}, all found.`))
+  }
+  return rows
+}
+
+// When pages couldn't be read at all (e.g. no prerendered HTML)
+export function skippedPageRows(reason) {
+  return [
+    row('placeholders', 'Placeholder images', 'info', reason),
+    row('alt-text', 'Image alt text', 'info', reason),
+    row('links', 'Internal links', 'info', reason),
+  ]
+}
+
+export function sortRows(rows) {
+  return [...rows].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+}
+
+export function summarize(rows) {
+  const n = (s) => rows.filter((r) => r.status === s).length
+  return { fail: n('fail'), warn: n('warn'), pass: n('pass'), info: n('info') }
+}

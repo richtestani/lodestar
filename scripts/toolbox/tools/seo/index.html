@@ -583,6 +583,11 @@ frame.addEventListener('load', () => {
 })
 $('rescan').onclick = () => scheduleScan(0)
 
+// the toolbox can ask this tool to show another page (e.g. from Launch check)
+addEventListener('message', (e) => {
+  if (e.origin === location.origin && e.source === parent && e.data?.type === 'lodestar-tools:navigate' && typeof e.data.path === 'string') go(e.data.path)
+})
+
 // ---------- page picker ----------
 $('origin').textContent = location.host
 const pathInput = $('path')
