@@ -12,7 +12,9 @@
 		"build:staging": "vite build --mode staging && node scripts/prerender.mjs staging",
 		"preview": "vite preview",
 		"placeholders": "node scripts/placeholders.mjs",
-		"launch-check": "node scripts/launch-check.mjs production"
+		"launch-check": "node scripts/launch-check.mjs production",
+		"publish": "node scripts/publish.mjs",
+		"publish:setup": "node scripts/publish-setup.mjs"
 	},
 	"dependencies": {
 		"markdown-it": "^14.3.3",

@@ -21,6 +21,19 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   RSS feed and sitemap entries. Drafts and future-dated posts show in dev with
   a badge and are left out of the build entirely. `setup.mjs` asks whether a
   site needs one.
+- **Publish**: `npm run publish` builds, runs the launch check and rsyncs
+  `public/` to the server over SSH, refusing uncommitted work and asking
+  about unpushed commits or failing launch-check items. `publish.config.js`
+  holds the targets (SSH alias + folder + URL; no secrets). Optional staging
+  target. Leaves `.well-known/`, `.htaccess` and `exclude` paths alone.
+  Refuses shallow paths and empty builds. `npm run publish:setup` writes the
+  config, finds your SSH key, prints the Forge and `~/.ssh/config` steps,
+  and tests the connection with a fix for each kind of failure.
+  `deploy/PUBLISHING.md` has the same steps by hand, plus how to add all this
+  to a site made from an older Lodestar.
+- **Publish tool** in the toolbox: git state, live launch check, confirm step
+  with "publish anyway" for failures, dry run, live streamed output, last
+  published. Runs `scripts/publish.mjs` itself.
 - **Launch check**: pass/warn/fail rows for site URL, search-engine setting,
   placeholder images, SEO descriptions, alt text, broken internal links,
   contact form endpoint, sample blog posts, sample contact details and color

@@ -46,7 +46,6 @@
   .more { border: 0; background: none; color: var(--ui-accent); font-size: 12px; padding: 2px 0; }
   .foot { margin-top: 14px; font-size: 12px; color: var(--ui-muted); }
   .foot code { font: 11.5px var(--mono); }
-  .crawler { position: fixed; left: -20000px; top: 0; width: 1280px; height: 900px; border: 0; }
 </style>
 </head>
 <body>
@@ -66,7 +65,8 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import { pageRows, sortRows, summarize, normPath, PLACEHOLDER_RE, row } from '/__tools/launch/rules.mjs'
+import { sortRows, summarize, row } from '/__tools/launch/rules.mjs'
+import { runLaunchCheck } from '/__tools/launch/crawl.mjs'
 
 const $ = (id) => document.getElementById(id)
 const GLYPH = { pass: '✓', warn: '!', fail: '✕', info: '–', wait: '…' }
@@ -112,55 +112,6 @@ function itemEl(it) {
     it.tool ? h('button', { class: 'chip', onclick: () => openTool(it.tool) }, `Open ${it.where}`) : it.where ? h('span', { class: 'where' }, it.where) : null)
 }
 
-// ---------- reading pages in a hidden frame ----------
-let placeholderMap = {} // dev URL -> placeholder name, from the server
-function extract(f, route) {
-  const doc = f.contentDocument, win = f.contentWindow
-  const images = [...doc.body.querySelectorAll('img')].map((img) => ({
-    src: img.currentSrc || img.getAttribute('src') || '', alt: img.getAttribute('alt'),
-    decorative: img.getAttribute('aria-hidden') === 'true' || /^(presentation|none)$/i.test(img.getAttribute('role') || ''),
-  }))
-  const links = []
-  for (const a of doc.body.querySelectorAll('a[href]')) {
-    let u
-    try { u = new URL(a.getAttribute('href'), win.location.href) } catch { continue }
-    if (u.origin === location.origin && !u.pathname.startsWith('/__tools')) links.push(u.pathname + u.search)
-  }
-  const html = doc.body.innerHTML
-  const found = new Set([...html.matchAll(PLACEHOLDER_RE)].map((m) => m[1]))
-  for (const [url, name] of Object.entries(placeholderMap)) if (html.includes(url)) found.add(name)
-  const placeholders = [...found].sort()
-  return { route, title: doc.title, images, links, placeholders }
-}
-
-function visit(f, route) {
-  return new Promise((resolve) => {
-    let done = false, quiet, hard, obs
-    const finish = () => {
-      if (done) return
-      done = true
-      clearTimeout(quiet); clearTimeout(hard); obs?.disconnect()
-      try { resolve(extract(f, route)) } catch (e) { resolve({ route, images: [], links: [], placeholders: [], error: e.message }) }
-    }
-    f.onload = () => {
-      // wait until the app has rendered: no DOM changes for 400ms (6s at most)
-      obs = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, 400) })
-      obs.observe(f.contentDocument.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'alt', 'href'] })
-      quiet = setTimeout(finish, 700)
-      hard = setTimeout(finish, 6000)
-    }
-    f.src = route
-  })
-}
-
-// a link to a file (has an extension) that isn't a known route: ask the dev server
-async function fileExists(p) {
-  try {
-    const res = await fetch(p, { method: 'HEAD', cache: 'no-store' })
-    return res.ok && !/text\/html/.test(res.headers.get('content-type') || '')
-  } catch { return false }
-}
-
 let running = false
 async function run() {
   if (running) return
@@ -169,36 +120,17 @@ async function run() {
   const started = Date.now()
   try {
     $('sub').textContent = 'Reading config…'
-    const S = await LodestarTools.get('launch', 'static')
-    placeholderMap = S.placeholders || {}
-    const waiting = ['placeholders', 'alt-text', 'links'].map((id) => row(id, { placeholders: 'Placeholder images', 'alt-text': 'Image alt text', links: 'Internal links' }[id], 'wait', 'Visiting pages…'))
-    render([...S.rows, ...waiting])
-
-    const live = S.routes.filter((r) => !r.hidden)
-    const f = h('iframe', { class: 'crawler', 'aria-hidden': 'true', tabindex: '-1', title: 'Launch check crawler' })
-    document.body.append(f)
-    $('progress').hidden = false
-    const pages = []
-    for (const [i, r] of live.entries()) {
-      $('sub').textContent = `Checking pages ${i + 1} of ${live.length}: ${r.path}`
-      $('bar').style.width = `${(i / live.length) * 100}%`
-      pages.push(await visit(f, r.path))
-    }
-    f.remove()
-    $('bar').style.width = '100%'
-
-    // Drafts and scheduled posts count as existing: in dev the blog lists and
-    // links them, and the build drops those links along with the posts.
-    const known = new Set([...S.routes.map((r) => normPath(r.path)), ...S.generated.map(normPath)])
-    const unknownFiles = [...new Set(pages.flatMap((p) => p.links).map(normPath))]
-      .filter((p) => !known.has(p) && /\.[a-z0-9]{2,5}$/i.test(p))
-    for (const p of unknownFiles) if (await fileExists(p)) known.add(p)
-
-    const rows = [...S.rows, ...pageRows(pages, { known })]
+    const { rows, pages } = await runLaunchCheck({
+      onStatic: (S) => render([...S.rows, ...['placeholders', 'alt-text', 'links'].map((id) =>
+        row(id, { placeholders: 'Placeholder images', 'alt-text': 'Image alt text', links: 'Internal links' }[id], 'wait', 'Visiting pages…'))]),
+      onProgress: (i, n, path) => {
+        $('progress').hidden = false
+        $('sub').textContent = `Checking pages ${i + 1} of ${n}: ${path}`
+        $('bar').style.width = `${(i / n) * 100}%`
+      },
+    })
     render(rows)
-    const s = summarize(rows)
-    parent.postMessage({ type: 'lodestar-tools:badge', tool: 'launch', count: s.fail }, location.origin)
-    $('sub').textContent = `${live.length} page${live.length === 1 ? '' : 's'} checked in ${((Date.now() - started) / 1000).toFixed(1)}s · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+    $('sub').textContent = `${pages} page${pages === 1 ? '' : 's'} checked in ${((Date.now() - started) / 1000).toFixed(1)}s · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
   } catch (err) {
     $('sub').textContent = 'Check failed: ' + err.message
   } finally {

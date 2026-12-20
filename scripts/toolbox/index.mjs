@@ -23,9 +23,10 @@ import { checkRequest } from './security.mjs'
 import theme from './tools/theme/server.mjs'
 import seo from './tools/seo/server.mjs'
 import launch from './tools/launch/server.mjs'
+import publish from './tools/publish/server.mjs'
 
 const ROUTE = '/__tools'
-const TOOLS = [theme, seo, launch]
+const TOOLS = [theme, seo, launch, publish]
 const MAX_BODY = 1024 * 1024
 
 const byId = Object.fromEntries(TOOLS.map((t) => [t.id, t]))
@@ -56,6 +57,10 @@ export default function lodestarToolbox() {
   const ctx = { get root() { return root }, server: null, site, log }
 
   const send = (res, code, body, type = 'application/json') => {
+    head(res, code, type)
+    res.end(type === 'application/json' ? JSON.stringify(body) : body)
+  }
+  function head(res, code, type) {
     res.statusCode = code
     res.setHeader('Content-Type', type)
     res.setHeader('Cache-Control', 'no-store')
@@ -64,7 +69,6 @@ export default function lodestarToolbox() {
     res.setHeader('Content-Security-Policy', "frame-ancestors 'self'")
     res.setHeader('X-Frame-Options', 'SAMEORIGIN')
     res.setHeader('Referrer-Policy', 'same-origin')
-    res.end(type === 'application/json' ? JSON.stringify(body) : body)
   }
 
   async function readJson(req) {
@@ -151,7 +155,16 @@ export default function lodestarToolbox() {
             const handler = byId[apiMatch[1]]?.api[`${req.method} ${apiMatch[2]}`]
             if (!handler) return send(res, 404, { error: 'no such tool action' })
             const body = mutating ? await readJson(req) : undefined
-            return send(res, 200, await handler(ctx, body))
+            const result = await handler(ctx, body)
+            // a handler can stream text instead (Publish's live output)
+            if (typeof result?.stream === 'function') {
+              head(res, 200, 'text/plain; charset=utf-8')
+              res.setHeader('X-Accel-Buffering', 'no')
+              res.flushHeaders?.()
+              await result.stream((chunk) => { if (!res.writableEnded && !res.destroyed) res.write(chunk) })
+              return res.end()
+            }
+            return send(res, 200, result)
           }
 
           const pageMatch = url.match(/^\/__tools\/([a-z0-9-]+)\/?$/)

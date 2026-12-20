@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publish · Lodestar tools</title>
+<!-- The Publish tool in the dev toolbox (/__tools). Runs scripts/publish.mjs
+     through ./server.mjs and shows its output live. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<script src="/__tools/client.js"></script>
+<style>
+  body { overflow-y: auto; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 22px 24px 60px; }
+  header { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  header .t { flex: 1; min-width: 220px; }
+  h1 { font-size: 17px; font-weight: 650; }
+  .sub { color: var(--ui-muted); font-size: 12.5px; margin-top: 2px; }
+  .card { margin-top: 16px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; overflow: hidden; }
+  .card > .pad { padding: 14px 16px; }
+  .card h2 { font-size: 13px; font-weight: 650; margin-bottom: 6px; }
+  .card p { font-size: 12.5px; color: var(--ui-muted); margin-top: 4px; }
+  code, .mono { font: 12px var(--mono); }
+  pre.cmd { font: 12px var(--mono); background: var(--ui-field); border: 1px solid var(--ui-line); border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
+
+  .targets { display: inline-flex; border: 1px solid var(--ui-line); border-radius: 7px; overflow: hidden; background: var(--ui-panel); }
+  .targets button { border: 0; background: none; padding: 6px 14px; font-weight: 550; }
+  .targets button + button { border-left: 1px solid var(--ui-line); }
+  .targets button[aria-pressed="true"] { background: var(--ui-accent); color: var(--ui-on-accent); }
+  .dest { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 12.5px; }
+  .dest dt { color: var(--ui-muted); }
+  .dest dd { margin: 0; overflow-wrap: anywhere; }
+  .dest a { color: var(--ui-accent); }
+
+  .st { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 11px/1 system-ui, sans-serif; flex: none; }
+  .st.pass { background: var(--ui-ok-bg); color: var(--ui-ok); }
+  .st.warn { background: var(--ui-warn-bg); color: var(--ui-warn); }
+  .st.fail { background: var(--ui-bad-bg); color: var(--ui-bad); }
+  .st.info, .st.wait { background: var(--ui-info-bg); color: var(--ui-info); }
+  .st.wait { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+  .row { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 11px 16px; }
+  .row + .row { border-top: 1px solid var(--ui-line); }
+  .row .lbl { font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+  .row .lbl .act { margin-left: auto; }
+  .row .detail { margin-top: 2px; color: var(--ui-muted); font-size: 12.5px; }
+  .row.fail .detail, .row.warn .detail { color: var(--ui-text); }
+  .row ul { margin: 6px 0 0; padding-left: 16px; font-size: 12px; }
+  .row ul.files { list-style: none; padding: 0; font: 11.5px var(--mono); color: var(--ui-muted); }
+  .link { border: 0; background: none; color: var(--ui-accent); font-size: 12px; padding: 0; }
+
+  .actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .actions .why { margin-right: auto; font-size: 12.5px; color: var(--ui-muted); }
+
+  .steps { display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--ui-line); flex-wrap: wrap; align-items: center; }
+  .steps span { font-size: 12px; font-weight: 600; color: var(--ui-muted); padding: 3px 9px; border-radius: 99px; background: var(--ui-info-bg); }
+  .steps span.on { background: var(--ui-accent); color: var(--ui-on-accent); }
+  .steps span.ok { background: var(--ui-ok-bg); color: var(--ui-ok); }
+  .steps span.bad { background: var(--ui-bad-bg); color: var(--ui-bad); }
+  .steps .result { margin-left: auto; font-size: 12.5px; font-weight: 600; }
+  pre#out { margin: 0; padding: 12px 16px; font: 11.5px/1.5 var(--mono); max-height: 460px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ui-field); }
+  pre#out .h { font-weight: 700; color: var(--ui-text); }
+  pre#out .ok { color: var(--ui-ok); } pre#out .bad { color: var(--ui-bad); } pre#out .warn { color: var(--ui-warn); } pre#out .dim { color: var(--ui-muted); }
+
+  dialog { border: 1px solid var(--ui-line); border-radius: 12px; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--ui-panel); color: var(--ui-text); box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+  dialog::backdrop { background: rgba(0,0,0,0.35); }
+  dialog .pad { padding: 18px 20px; }
+  dialog h2 { font-size: 15px; font-weight: 650; }
+  dialog p { font-size: 13px; margin-top: 8px; }
+  dialog ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+  dialog label { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; padding: 10px; border-radius: 8px; background: var(--ui-bad-bg); }
+  dialog label input { margin-top: 2px; accent-color: var(--ui-bad); }
+  dialog .btns { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--ui-line); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <h1>Publish</h1>
+      <div class="sub">Builds the site and uploads it with rsync over SSH. The same thing as <code>npm run publish</code>.</div>
+    </div>
+    <div class="targets" id="targets" role="group" aria-label="Target"></div>
+  </header>
+
+  <div class="card" id="setup" hidden>
+    <div class="pad">
+      <h2>Not set up yet</h2>
+      <p>This site doesn't have a <code>publish.config.js</code> yet. In a terminal in the site's folder, run:</p>
+      <pre class="cmd">npm run publish:setup</pre>
+      <p>It asks where the site goes, checks your SSH key and tests the connection. The same steps are in <code>deploy/PUBLISHING.md</code> to do by hand.</p>
+      <div class="actions"><button class="btn" id="recheck">Check again</button></div>
+    </div>
+  </div>
+  <div class="card" id="cfgErrors" hidden><div class="pad"><h2>publish.config.js has problems</h2><ul id="cfgErrorList"></ul></div></div>
+
+  <div id="main" hidden>
+    <div class="card"><div class="pad"><dl class="dest" id="dest"></dl></div></div>
+    <div class="card" id="checks"></div>
+    <div class="actions">
+      <span class="why" id="why"></span>
+      <button class="btn" id="refresh" title="Check git and the launch check again">Check again</button>
+      <button class="btn" id="dry" title="Build, then show what would change on the server without changing it">Dry run</button>
+      <button class="btn primary" id="publish">Publish</button>
+    </div>
+  </div>
+
+  <div class="card" id="output" hidden>
+    <div class="steps" id="steps"></div>
+    <pre id="out"></pre>
+  </div>
+</div>
+
+<dialog id="confirm">
+  <div class="pad">
+    <h2 id="cTitle"></h2>
+    <p id="cBody"></p>
+    <ul id="cWarn"></ul>
+    <label id="cAllow" hidden><input type="checkbox" id="cAllowBox"><span id="cAllowText"></span></label>
+  </div>
+  <div class="btns">
+    <button class="btn" id="cCancel">Cancel</button>
+    <button class="btn primary" id="cGo">Publish</button>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { runLaunchCheck } from '/__tools/launch/crawl.mjs'
+
+const $ = (id) => document.getElementById(id)
+const GLYPH = { pass: '✓', warn: '!', fail: '✕', info: '–', wait: '…' }
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } }
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue
+    if (k === 'class') el.className = v
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else el.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid))
+  return el
+}
+const badge = (s) => h('span', { class: `st ${s}`, 'aria-hidden': 'true' }, GLYPH[s])
+const openTool = (tool, path) => parent.postMessage({ type: 'lodestar-tools:open', tool, path }, location.origin)
+function toast(msg, ms = 2600) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show')
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms)
+}
+const when = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+let S = null          // server state
+let target = null     // chosen target name
+let launch = null     // { status: 'wait'|'done'|'error', summary, rows }
+let busy = false      // a publish is running
+
+// ---------- state ----------
+async function load({ relaunch = false } = {}) {
+  S = await LodestarTools.get('publish', 'state')
+  const targets = S.config.targets
+  $('setup').hidden = S.config.exists
+  $('cfgErrors').hidden = !S.config.errors.length
+  $('cfgErrorList').replaceChildren(...S.config.errors.map((e) => h('li', {}, e)))
+  $('main').hidden = !targets.length
+  if (!targets.length) { $('targets').replaceChildren(); return }
+  const saved = store.get('lodestar-publish:target')
+  if (!targets.some((t) => t.name === target)) target = targets.find((t) => t.name === saved)?.name || targets.find((t) => t.name === 'production')?.name || targets[0].name
+  $('targets').replaceChildren(...(targets.length > 1 ? targets.map((t) =>
+    h('button', { 'aria-pressed': String(t.name === target), onclick: () => { target = t.name; store.set('lodestar-publish:target', t.name); render(); if (current().mode === 'production' && !launch) runChecks() } }, t.name)) : []))
+  render()
+  if (S.job) showJob(S.job)
+  if (S.job && S.job.code === null) follow()
+  if ((relaunch || !launch) && current().mode === 'production') runChecks()
+}
+const current = () => S.config.targets.find((t) => t.name === target)
+
+async function runChecks() {
+  launch = { status: 'wait', progress: '' }
+  render()
+  try {
+    const r = await runLaunchCheck({ onProgress: (i, n) => { launch.progress = `page ${i + 1} of ${n}`; render() } })
+    launch = { status: 'done', ...r }
+  } catch (err) { launch = { status: 'error', error: err.message } }
+  render()
+}
+
+// ---------- drawing ----------
+function render() {
+  const t = current()
+  if (!t) return
+  const last = S.last[t.name]
+  $('dest').replaceChildren(
+    h('dt', {}, 'Server'), h('dd', { class: 'mono' }, t.host + (t.port ? ` (port ${t.port})` : '')),
+    h('dt', {}, 'Folder'), h('dd', { class: 'mono' }, t.path),
+    h('dt', {}, 'Site'), h('dd', {}, t.url ? h('a', { href: t.url, target: '_blank', rel: 'noopener' }, t.url) : 'no url set'),
+    h('dt', {}, 'Build'), h('dd', {}, t.mode === 'staging' ? 'npm run build:staging' : 'npm run build'),
+    h('dt', {}, 'Left alone'), h('dd', { class: 'mono' }, t.exclude.join(', ')),
+  )
+  const g = S.git
+  const rows = []
+  if (!g.repo) rows.push(['fail', 'Git', 'This folder isn\'t a git repository. Publish only deploys committed work.'])
+  else {
+    rows.push(g.dirty.length
+      ? ['fail', 'Uncommitted changes', `${g.dirty.length} file${g.dirty.length === 1 ? '' : 's'} changed but not committed. Commit (and push) first.`, h('ul', { class: 'files' }, g.dirty.slice(0, 10).map((l) => h('li', {}, l)), g.dirty.length > 10 ? h('li', {}, `…and ${g.dirty.length - 10} more`) : null)]
+      : ['pass', 'Committed', `${g.commit} · ${g.subject} (${g.branch})`])
+    rows.push(!g.upstream ? ['warn', 'Not on GitHub', `Branch "${g.branch}" has no upstream, so this commit isn't backed up anywhere.`]
+      : g.ahead > 0 ? ['warn', 'Not pushed', `${g.ahead} commit${g.ahead === 1 ? ' isn\'t' : 's aren\'t'} pushed to ${g.upstream} yet.`]
+        : ['pass', 'Pushed', `Up to date with ${g.upstream}.`])
+  }
+  if (t.mode !== 'production') rows.push(['info', 'Launch check', 'Skipped for staging builds.'])
+  else if (!launch || launch.status === 'wait') rows.push(['wait', 'Launch check', `Checking ${launch?.progress || ''}…`])
+  else if (launch.status === 'error') rows.push(['warn', 'Launch check', `Couldn't run: ${launch.error}. Publish still runs it after the build.`])
+  else {
+    const failing = launch.rows.filter((r) => r.status === 'fail')
+    rows.push(failing.length
+      ? ['fail', 'Launch check', `${failing.length} item${failing.length === 1 ? '' : 's'} fail. You'll be asked to confirm before publishing.`, h('ul', {}, failing.map((r) => h('li', {}, `${r.label}: ${r.detail}`))), h('button', { class: 'link act', onclick: () => openTool('launch') }, 'Open Launch check')]
+      : ['pass', 'Launch check', `All clear (${launch.summary.pass} passed${launch.summary.warn ? `, ${launch.summary.warn} to check` : ''}).`])
+  }
+  rows.push(['info', 'Last published', last ? `${last.commit} · ${last.subject} · ${when(last.at)}` : 'Not from this computer yet.'])
+
+  $('checks').replaceChildren(...rows.map(([s, label, detail, extra, act]) =>
+    h('div', { class: `row ${s}` }, badge(s), h('div', {}, h('div', { class: 'lbl' }, label, act || null), h('div', { class: 'detail' }, detail), extra || null))))
+
+  const dirty = g.repo && g.dirty.length
+  const blocked = !g.repo ? 'Not a git repository.' : dirty ? 'Commit your changes to publish.' : null
+  $('why').textContent = busy ? 'Publishing…' : blocked || (t.mode === 'production' && launch?.status === 'wait' ? 'Waiting for the launch check…' : '')
+  $('publish').textContent = `Publish to ${t.name}`
+  $('publish').disabled = busy || !!blocked || (t.mode === 'production' && launch?.status === 'wait')
+  $('dry').disabled = busy || !g.repo
+  $('refresh').disabled = busy
+}
+
+// ---------- confirm ----------
+function confirmPublish() {
+  const t = current(), g = S.git
+  const failing = t.mode === 'production' && launch?.status === 'done' ? launch.rows.filter((r) => r.status === 'fail') : []
+  $('cTitle').textContent = `Publish to ${t.name}?`
+  $('cBody').textContent = `Builds ${g.commit} ("${g.subject}") and uploads it to ${t.host}:${t.path}${t.url ? ` (${t.url})` : ''}. Anything in that folder that isn't in the build is deleted, except ${t.exclude.join(', ')}.`
+  const warns = []
+  if (!g.upstream) warns.push(`Branch "${g.branch}" isn't on GitHub.`)
+  else if (g.ahead > 0) warns.push(`${g.ahead} commit${g.ahead === 1 ? ' isn\'t' : 's aren\'t'} pushed yet.`)
+  $('cWarn').replaceChildren(...warns.map((w) => h('li', {}, w)))
+  $('cAllow').hidden = !failing.length
+  $('cAllowBox').checked = false
+  $('cAllowText').textContent = `Publish anyway. ${failing.length} launch-check item${failing.length === 1 ? '' : 's'} fail: ${failing.map((r) => r.label).join(', ')}.`
+  const sync = () => { $('cGo').disabled = !!failing.length && !$('cAllowBox').checked }
+  $('cAllowBox').onchange = sync
+  sync()
+  $('cGo').textContent = `Publish to ${t.name}`
+  $('cGo').onclick = () => { $('confirm').close(); start({ dryRun: false, allowFailures: !!failing.length }) }
+  $('confirm').showModal()
+}
+$('cCancel').onclick = () => $('confirm').close()
+
+// ---------- running ----------
+const PHASES = [['git', 'Git'], ['build', 'Build'], ['check', 'Launch check'], ['upload', 'Upload']]
+let phaseState = {}
+
+function resetOutput(job) {
+  phaseState = { now: null, done: new Set(), failed: false, dry: job.dryRun, mode: S.config.targets.find((t) => t.name === job.target)?.mode, target: job.target }
+  $('out').replaceChildren()
+  $('output').hidden = false
+  drawSteps()
+}
+function drawSteps(result) {
+  const list = PHASES.filter(([p]) => p !== 'check' || phaseState.mode === 'production')
+  $('steps').replaceChildren(
+    ...list.map(([p, label]) => h('span', { class: phaseState.now === p ? (phaseState.failed ? 'bad' : 'on') : phaseState.done.has(p) ? 'ok' : '' }, p === 'upload' && phaseState.dry ? 'Dry-run upload' : label)),
+    ...(result ? [h('span', { class: 'result', style: `color: var(--ui-${result.ok ? 'ok' : 'bad'})` }, result.text)] : []),
+  )
+}
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1b\[[0-9;]*m/g
+function appendText(text) {
+  const out = $('out')
+  const atBottom = out.scrollHeight - out.scrollTop - out.clientHeight < 40
+  for (const raw of text.replace(ANSI, '').split(/(?<=\n)/)) {
+    const line = raw.replace(/\n$/, '')
+    let m
+    if ((m = line.match(/^::phase::(\w+)/))) {
+      const p = m[1]
+      if (phaseState.now && p !== 'failed') phaseState.done.add(phaseState.now)
+      if (p === 'failed') phaseState.failed = true
+      else if (p === 'done') phaseState.now = null
+      else phaseState.now = p
+      drawSteps()
+      continue
+    }
+    if ((m = line.match(/^::exit::(\d+)/))) { finish(Number(m[1])); continue }
+    const cls = /^▸/.test(line) ? 'h' : /^\s*✓|^✓/.test(line) ? 'ok' : /^\s*✕|^✕/.test(line) ? 'bad' : /^\s*!/.test(line) ? 'warn' : /^\s*(deleting|sending|sent|total size)/.test(line) ? 'dim' : ''
+    out.append(cls ? h('span', { class: cls }, raw) : raw)
+  }
+  if (atBottom) out.scrollTop = out.scrollHeight
+}
+function finish(code) {
+  busy = false
+  const ok = code === 0
+  const t = phaseState.target
+  const last = $('out').textContent.trim().split('\n').reverse().find((l) => /^✓|^✕/.test(l.trim())) || ''
+  drawSteps({ ok, text: ok ? (phaseState.dry ? 'Dry run finished' : `Published to ${t}`) : 'Stopped' })
+  toast(ok ? (phaseState.dry ? 'Dry run finished. Nothing changed on the server.' : `Published to ${t}.`) : last.replace(/^✕\s*/, '').slice(0, 140) || 'Publish stopped.', 4000)
+  load().catch(() => {})
+}
+function showJob(job) {
+  resetOutput(job)
+  appendText(job.log)
+  if (job.code !== null && !/::exit::/.test(job.log)) finish(job.code)
+}
+
+async function start(opts) {
+  busy = true
+  render()
+  resetOutput({ dryRun: opts.dryRun, target })
+  try {
+    const res = await fetch('/__tools/api/publish/run', {
+      method: 'POST', cache: 'no-store', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Lodestar-Tools': '1' },
+      body: JSON.stringify({ target, ...opts }),
+    })
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`
+      try { msg = (await res.json()).error || msg } catch {}
+      throw new Error(msg)
+    }
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let buf = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      const cut = buf.lastIndexOf('\n') + 1 // keep half-received lines for the next chunk
+      if (cut) { appendText(buf.slice(0, cut)); buf = buf.slice(cut) }
+    }
+    if (buf) appendText(buf)
+  } catch (err) {
+    busy = false
+    appendText(`✕ ${err.message}\n`)
+    drawSteps({ ok: false, text: 'Couldn\'t start' })
+    render()
+  }
+}
+
+// a publish started earlier (page reloaded): poll until it ends
+async function follow() {
+  busy = true
+  render()
+  let seen = S.job.log.length
+  while (busy) {
+    await new Promise((r) => setTimeout(r, 1000))
+    const s = await LodestarTools.get('publish', 'state').catch(() => null)
+    if (!s?.job) break
+    appendText(s.job.log.slice(seen))
+    seen = s.job.log.length
+    if (s.job.code !== null) { if (busy) finish(s.job.code); break }
+  }
+}
+
+$('publish').onclick = confirmPublish
+$('dry').onclick = () => start({ dryRun: true, allowFailures: false })
+$('refresh').onclick = () => load({ relaunch: true }).catch((e) => toast(e.message))
+$('recheck').onclick = () => load().catch((e) => toast(e.message))
+load().catch((e) => { $('setup').hidden = false; toast('Couldn\'t read the publish state: ' + e.message, 5000) })
+</script>
+</body>
+</html>

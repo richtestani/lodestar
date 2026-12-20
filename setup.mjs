@@ -543,8 +543,9 @@ async function main() {
         `(\`title:\`, \`date:\` and \`description:\` in its frontmatter). \`draft: true\` or a future ` +
         `date keeps a post out of the build until it's published. Settings are in **src/config/pages/blog.js**.\n\n`
       : '') +
-    `## Build & deploy\n\n\`\`\`\nnpm run build   # outputs to /public\n\`\`\`\n\n` +
-    `Upload /public to your host. For SPA routing, copy **deploy/.htaccess** (Apache/Bluehost) ` +
+    `## Build & deploy\n\n\`\`\`\nnpm run build          # outputs to /public\nnpm run publish:setup  # once: connect this site to its server\nnpm run publish        # build, launch check, upload\n\`\`\`\n\n` +
+    `\`npm run publish\` uploads /public over SSH (see **deploy/PUBLISHING.md**); the dev toolbox at /__tools has a Publish button too. ` +
+    `Or upload /public yourself. For SPA routing, copy **deploy/.htaccess** (Apache/Bluehost) ` +
     `into the web root, or use the Nginx rule in **deploy/nginx.conf.txt** (Forge/Vultr).\n\n` +
     `The build also writes **robots.txt**, **sitemap.xml**, and a fully-rendered ` +
     `\`index.html\` per page (so search engines see real content, not an empty shell) — ` +

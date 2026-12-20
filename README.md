@@ -434,6 +434,17 @@ those, the tool reads `VITE_SITE_URL` and `VITE_ROBOTS` from
 For example, it warns if the site URL is still example.com and fails if
 production is set to `noindex`.
 
+#### Publish
+
+A button for `npm run publish`. It shows where the site goes, whether
+everything is committed and pushed, and runs the launch check. **Publish**
+asks you to confirm, with a "publish anyway" box when launch-check items
+fail, then streams the build and upload live. **Dry run** shows what would
+change on the server without changing it. If you close the page
+mid-publish, the publish keeps going, since stopping rsync halfway would
+leave half a site; reopen the tool to see how it ended. Without a
+`publish.config.js` it explains how to set one up.
+
 #### Launch check
 
 One pass/warn/fail row for each thing to sort out before a site goes live:
@@ -968,6 +979,26 @@ Upload `/public` to the host, then set up routing:
 - **Apache / Bluehost** — copy `deploy/.htaccess` into the web root.
 - **Nginx / Forge** — use the `location` and `error_page` rules in `deploy/nginx.conf.txt`.
 
+### Publishing with one command
+
+```
+npm run publish:setup         # once: where the site goes, SSH key, connection test
+npm run publish -- --dry-run  # build, then show what would change on the server
+npm run publish               # build, launch check, upload
+```
+
+`npm run publish` refuses to deploy uncommitted work, warns about unpushed
+commits, builds, runs the launch check (asking before it uploads if anything
+fails), then rsyncs `public/` to the server over SSH and checks the live URL.
+Where it goes is in `publish.config.js` at the root: no passwords, just an
+SSH host alias and a folder, so it's safe to commit. Add a `staging` target
+for sites that have one. The upload deletes server files that aren't in the
+build, except `.well-known/`, `.htaccess` and anything you list in `exclude`.
+
+`deploy/PUBLISHING.md` has every step by hand (keys, Forge, `~/.ssh/config`,
+fixing connection errors), and how to add this to a site made from an older
+Lodestar. The toolbox's Publish tool runs the same script.
+
 Both serve each prerendered page as a plain file and return the site's own
 Not Found page (`public/404.html`) with a real 404 status for anything else.
 If prerendering can't run on your build machine, each config has a
@@ -1029,6 +1060,9 @@ src/
   views/                   HomeView, PageView, ContactView, ModuleView, CollectionView, CollectionItemView
   components/SectionRenderer.vue  renders a list of modules (home, module, and collection pages)
   composables/useAssets.js image resolver
-deploy/                    .htaccess + nginx snippet
+deploy/                    .htaccess + nginx snippet + PUBLISHING.md
 scripts/prerender.mjs     robots.txt + sitemap.xml + per-page prerender (runs after build)
+scripts/launch-check.mjs  launch check report (runs after prerender; lib in scripts/launch-check/)
+scripts/publish.mjs       npm run publish (lib in scripts/publish/); publish-setup.mjs = publish:setup
+scripts/toolbox/          the dev-only toolbox at /__tools
 ```

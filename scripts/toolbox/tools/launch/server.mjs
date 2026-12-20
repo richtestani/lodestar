@@ -38,7 +38,10 @@ export default {
   icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5 5.5 7 8 4.5"/><path d="M4 10.5 5.5 12 8 9.5"/><path d="M4 15.5 5.5 17 8 14.5"/><path d="M10.5 6h6M10.5 11h6M10.5 16h6"/></svg>',
   page: new URL('./index.html', import.meta.url),
   // served at /__tools/launch/<name>, so the browser runs the build's own rules
-  assets: { 'rules.mjs': new URL('../../../launch-check/rules.mjs', import.meta.url) },
+  assets: {
+    'rules.mjs': new URL('../../../launch-check/rules.mjs', import.meta.url),
+    'crawl.mjs': new URL('./crawl.mjs', import.meta.url), // also used by Publish
+  },
   api: {
     'GET static': async (ctx) => {
       const { site, core, routes, generated } = await siteRoutes(ctx)
