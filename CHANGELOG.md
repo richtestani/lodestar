@@ -7,6 +7,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-21
+
+LodeStar 0.6.0: the dev toolbox (`/__tools`), launch check, one-command
+publishing and the blog. From this release on, every new site records the
+LodeStar version it was made from (`"lodestar"` in its `package.json`).
+
 ### Security
 - **Theme editor save had no cross-site protection.** Any web page open in
   your browser could POST to it while `npm run dev` ran and rewrite
@@ -82,8 +88,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 - `chartHero` (pro) renders `after` inside the hero, pinned to the bottom
   and aligned to its container.
 - **Site templates.** Setup now asks which template to start from
-   (`--template <name>` skips the question). `standard` is the existing
-   flow. New **`service`** template: a long-scroll home page (stacked hero
+  (`--template <name>` skips the question). `standard` is the existing
+  flow. New **`service`** template: a long-scroll home page (stacked hero
+  with product shot, stats, feature grid, alternating feature rows,
+  testimonials, pricing, FAQ, CTA) plus Features, Pricing, Customers
+  (case-study collection), About and Contact pages, a "Get started" nav
+  button, and Product/Company footer columns. Templates live in
+  `templates/` and aren't copied into projects.
 - **Calendar events from form pages.** A `form.calendar` config turns a
   form's date/time fields into an event: the submission email carries an
   "Add to calendar" Google Calendar link, and `offer: true` gives the visitor
@@ -235,14 +246,6 @@ Features: more row content, cards rows and a dark tone
   in dev when a bare filename isn't in `src/assets/images/`, instead of
   silently passing it through to 404. Root-relative paths (`/og.png`)
   are left alone, since they point at `public/`.
-- **Site templates.** Setup now asks which template to start from
-  (`--template <name>` skips the question). `standard` is the existing
-  flow. New **`service`** template: a long-scroll home page (stacked hero
-  with product shot, stats, feature grid, alternating feature rows,
-  testimonials, pricing, FAQ, CTA) plus Features, Pricing, Customers
-  (case-study collection), About and Contact pages, a "Get started" nav
-  button, and Product/Company footer columns. Templates live in
-  `templates/` and aren't copied into projects.
 - **`press` theme** — white, ink-black pill buttons, tight heavy Inter
   headlines, pink labels. Suggested by the `service` template.
 - **Optional style tokens** in `_tokens.css` (button case/tracking/size/
@@ -281,52 +284,6 @@ Features: more row content, cards rows and a dark tone
   requests are named once and the page is saved anyway. Previously one slow
   third-party request (e.g. a placeholder image service) timed out the whole
   build after 30s without saying which.
-- **Media: video, audio and PDFs.** Native players with no library
-  (`components/media/`). Files go in the new `src/assets/media/` folder (copied
-  to the build with a content hash, never inlined), or use a full URL. Video
-  takes `poster`, WebVTT `captions`, `ratio`, `loop` and multiple `sources`;
-  audio renders as a track card with `artist` and `artwork`; PDFs show as a
-  link card or, with `display: 'inline'`, in the browser's viewer (link card
-  only on phones). Starting one player pauses the others.
-- **Video in the gallery.** A gallery's `images` can mix in video items
-  (self-hosted, YouTube, Vimeo — the Media shape, plus `category`). Tiles show
-  the poster or YouTube's thumbnail with a play badge (dark fallback if it
-  fails to load); the lightbox plays the video immediately and stops it on
-  next / previous / close. All four variants, filter chips and captions work
-  as with photos; with `lightbox: false`, videos still open. Each video adds
-  structured data. The build catches a video file or YouTube/Vimeo link
-  added as a photo, a missing poster, and non-video types.
-- **Lightbox:** ← / → are left to a focused video's own seek controls; Tab
-  can reach a player and can no longer escape the overlay past a video's
-  built-in controls; neighbors are preloaded only when they're photos.
-- **Hero background video.** `video` on the hero's `center` and `overlay`
-  variants: muted, looping, with the hero `image` as its poster and the
-  variant's tint on top. Skipped entirely (nothing downloaded) for reduced
-  motion and Data Saver, and on phones with `mobile: false`; `mobile` can also
-  name a lighter file. Loads after the page, plays only on screen, has a pause
-  button (`controls: false` hides it), and is never baked into the prerendered
-  HTML. Logic lives in
-  `components/media/useBackgroundVideo.js` for reuse. The build fails on a
-  YouTube/Vimeo link, a missing file, or an unsupported variant.
-- **YouTube and Vimeo embeds** (`type: 'youtube'` / `'vimeo'`) as click-to-load
-  facades: a thumbnail and play button until clicked, so no player script or
-  cookies on page load. Then `youtube-nocookie.com` or Vimeo with `dnt`. Paste
-  any share link (watch, `youtu.be`, Shorts, unlisted Vimeo); a YouTube link's
-  `?t=` sets the start. The facade is a real link, so it works without
-  JavaScript. A failed thumbnail falls back to a plain panel.
-- **Structured data for media.** Video and audio items emit schema.org
-  `VideoObject` / `AudioObject` JSON-LD into the prerendered HTML, with
-  absolute URLs from `VITE_SITE_URL`. New optional fields: `description`,
-  `uploadDate`, `duration` (`'3:45'` or seconds, converted to ISO 8601).
-- **`media` in prose pages.** `view: 'page'` pages and the `content` module
-  take a `media` list placed with `after: N` like `images`, with `column`,
-  `full-bleed` and `float-left` / `float-right` layouts.
-- **`media` module** for home and `rows` pages: one featured video, or a 1–3
-  column grid of tracks, clips or PDF cards, with `eyebrow` / `title` /
-  `intro` / `surface`.
-- **Build checks for media**: missing `title`, unknown type or layout, a file
-  extension that doesn't match its type, non-`.vtt` captions or a missing
-  `lang`, and local filenames that don't exist all fail the build.
 - `itemDetail`'s facts box used `--surface-2` (the dark footer panel) with
   normal text color, so it was dark-on-dark in light themes. It now uses
   `--surface` with a border.
@@ -336,6 +293,10 @@ Features: more row content, cards rows and a dark tone
 - Footer grid assumed one link column; with more, the Contact column wrapped
   to a new row. It now sizes to however many columns `footer.js` has.
 - The build's module check now covers modules used on `rows` pages.
+
+## [0.5.0] — 2026-10-05
+
+### Added
 - **Logo layouts.** `logo` in `config/nav.js` places `brand.logoImage` as
   `inline`, `overhang` (hangs past the bar's bottom edge) or `tab` (on a
   backing plate hung from the top edge), with `height`, `mobileHeight`,
@@ -370,6 +331,8 @@ Features: more row content, cards rows and a dark tone
   `deploy/.htaccess` and `deploy/nginx.conf.txt` serve it with a real 404
   status instead of sending every unknown URL to the app. Each keeps the
   old SPA fallback commented out for hosts where prerendering can't run.
+
+### Fixed
 - The `centered` nav style showed its links on the left; the rule pushing
   them right was outranked by the base nav rule. They now sit on the right.
 - `theme` in `config/site.js` now actually controls the theme. Previously
@@ -383,6 +346,18 @@ Features: more row content, cards rows and a dark tone
 - Unknown URLs silently redirected to the home page (with a 200 status).
   They now show the Not Found page.
 - Docs pages weren't prerendered or included in `sitemap.xml`; they are now.
+
+### Changed
+- `src/themes/active.css` is now `src/themes/overrides.css` and holds only
+  per-site token tweaks (setup's accent override goes here). It's layered
+  on top of the active theme and stays put when you switch.
+  **Existing sites:** set `theme` in `config/site.js` to the theme your
+  `active.css` imported, move any `:root` overrides from `active.css` into
+  `overrides.css`, and copy over `scripts/vite-plugin-theme.mjs`,
+  `src/themes/registry.js`, and the changes to `vite.config.js`, `main.js`
+  and `App.vue`. For the Not Found page, copy `NotFoundView.vue`, the
+  router/`useSeo.js`/`prerender.mjs` changes and the new `deploy/` files;
+  `notFound` in `site.js` is optional (the view has defaults).
 
 ## [0.4.0] — 2026-08-23
 

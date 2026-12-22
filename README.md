@@ -50,6 +50,12 @@ npm run dev
 
 Keep this `lodestar/` folder as the master template; never deploy it directly.
 
+**Versions.** Each new site records the LodeStar release it was made from as
+`"lodestar"` in its `package.json` (from 0.6.0 on; the site's own `version`
+starts at 0.1.0). The toolbox overview shows it, and future updates will
+start from it. Sites made before 0.6.0 show as an unknown version.
+Releases are tagged (`v0.6.0`) and listed in `CHANGELOG.md`.
+
 ## Config: `src/config/`
 
 Everything about a site — brand, theme, contact info, navigation, pages,

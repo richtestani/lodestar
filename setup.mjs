@@ -516,15 +516,20 @@ async function main() {
       .replace(/^VITE_SITE_URL=.*$/m, `VITE_SITE_URL=${siteUrl}`))
   }
 
-  // package.json name
+  // package.json: the site's own name and version. "lodestar" records which
+  // LodeStar release the site was made from (the toolbox overview shows it,
+  // and future updates will start from it).
   const pkgPath = path.join(dest, 'package.json')
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+  const lodestarVersion = pkg.lodestar || pkg.version
   pkg.name = projectName; delete pkg.description
+  pkg.version = '0.1.0'
+  pkg.lodestar = lodestarVersion
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
 
   // client README
   fs.writeFileSync(path.join(dest, 'README.md'),
-    `# ${brandName}\n\nBuilt from the Lodestar starter.\n\n## Develop\n\n\`\`\`\nnpm install\nnpm run dev\n\`\`\`\n\n` +
+    `# ${brandName}\n\nBuilt with LodeStar ${lodestarVersion}.\n\n## Develop\n\n\`\`\`\nnpm install\nnpm run dev\n\`\`\`\n\n` +
     `Edit files in **src/config/** to change content, pages, and the home page ` +
     `(\`site.js\` for brand/contact, \`nav.js\`, \`footer.js\`, \`home.js\`, \`pages/<slug>.js\` for other pages).\n` +
     `Switch the look by changing \`theme\` in **src/config/site.js** (${THEMES.join(', ')}); ` +
