@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Lodestar tools</title>
+<title>LodeStar tools</title>
 <!-- Served by scripts/toolbox/index.mjs at /__tools (dev only). -->
 <style>
   :root {
@@ -76,7 +76,7 @@
 <nav aria-label="Tools">
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.1 7.4 7.4 3.1-7.4 3.1L12 22.5l-2.1-7.4L2.5 12l7.4-3.1z"/></svg>
-    <div><b>Lodestar tools</b><small id="site"></small></div>
+    <div><b>LodeStar tools</b><small id="site"></small></div>
   </div>
   <ul id="list"></ul>
   <div class="foot">
@@ -94,7 +94,7 @@ const $ = (id) => document.getElementById(id)
 const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } }
 
 $('site').textContent = brand || location.host
-if (brand) document.title = `Lodestar tools · ${brand}`
+if (brand) document.title = `LodeStar tools · ${brand}`
 
 const buttons = {}
 const frames = {}
@@ -135,7 +135,6 @@ function show(id, path) {
     if (k === id) b.setAttribute('aria-current', 'page')
     else b.removeAttribute('aria-current')
   }
-  store.set('lodestar-tools:last', id)
   frames[id].focus()
 }
 addEventListener('hashchange', () => show(location.hash.slice(1)))
@@ -156,7 +155,7 @@ addEventListener('message', (e) => {
     b.title = count > 0 ? `${count} to fix` : ''
   }
 })
-show(location.hash.slice(1) || store.get('lodestar-tools:last'))
+show(location.hash.slice(1)) // no #tool: the first tool (Overview)
 
 const setCollapsed = (on) => {
   document.body.classList.toggle('collapsed', on)

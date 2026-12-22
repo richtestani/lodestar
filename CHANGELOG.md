@@ -7,6 +7,22 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Added
+- **Overview** in the toolbox, now the page `/__tools` opens on: LodeStar
+  version and the latest changelog entry; publishing (last publish, how the
+  last attempt ended, commits not live yet, uncommitted and unpushed work);
+  the live site (status, response time, SSL expiry, which commit it runs);
+  content totals; the last launch check; recent commits.
+- **`version.json`** uploaded with each publish (commit, time, LodeStar
+  version), so the Overview can compare the live site with your last publish.
+
+### Changed
+- `publish.log` records publishes that stop or fail too, with the step and
+  the reason.
+- The launch check saves its last run (with words and images per page) for
+  the Overview, in `node_modules/.cache/lodestar-tools/`.
+- `/__tools` always opens on the Overview instead of the last tool used.
+
 ## [0.6.0] — 2026-12-21
 
 LodeStar 0.6.0: the dev toolbox (`/__tools`), launch check, one-command

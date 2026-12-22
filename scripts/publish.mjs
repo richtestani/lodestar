@@ -37,10 +37,15 @@ const interactive = process.stdin.isTTY && !YES
 const C = process.stdout.isTTY ? { dim: '\x1b[2m', b: '\x1b[1m', g: '\x1b[32m', y: '\x1b[33m', red: '\x1b[31m', r: '\x1b[0m' } : { dim: '', b: '', g: '', y: '', red: '', r: '' }
 const log = (s = '') => process.stdout.write(s + '\n')
 const step = (s) => log(`\n${C.b}▸ ${s}${C.r}`)
-const phase = (p) => { if (UI) log(`::phase::${p}`) }
+let current = null // the step we're on, for the log when a publish stops
+let attempt = null // set once we know the target; stops and failures are logged too
+const phase = (p) => { if (!['failed', 'done'].includes(p)) current = p; if (UI) log(`::phase::${p}`) }
+const record = (entry) => fs.appendFileSync(path.join(ROOT, LOG_FILE), JSON.stringify({ ...attempt, ...entry, at: new Date().toISOString() }) + '\n')
 const warn = (s) => log(`${C.y}! ${s}${C.r}`)
 function stop(msg, code = 1) {
   log(`\n${C.red}✕ ${msg}${C.r}`)
+  // checks that said no are "stopped"; a build or upload that broke is "failed"
+  if (attempt) record({ status: ['build', 'upload'].includes(current) ? 'failed' : 'stopped', step: current, reason: msg.split('\n')[0] })
   phase('failed')
   process.exit(code)
 }
@@ -76,6 +81,7 @@ log(`${C.b}✶ Lodestar publish${C.r} → ${C.b}${name}${C.r}${DRY ? ' (dry run)
 phase('git')
 step('Checking git')
 const g = gitState(ROOT)
+if (!DRY) attempt = { target: name, commit: g.commit, subject: g.subject, host: target.host, path: target.path }
 if (!g.repo) stop('This folder isn\'t a git repository. Publish only deploys committed work.')
 if (g.dirty.length) {
   const list = g.dirty.slice(0, 12).map((l) => '    ' + l).join('\n') + (g.dirty.length > 12 ? `\n    …and ${g.dirty.length - 12} more` : '')
@@ -123,6 +129,12 @@ if (target.mode === 'production') {
 }
 
 // ---- 5. upload
+// version.json tells the toolbox overview which commit the live site runs
+if (!DRY) {
+  let lodestar = null
+  try { lodestar = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).lodestar || null } catch {}
+  fs.writeFileSync(path.join(ROOT, 'public/version.json'), JSON.stringify({ commit: g.commit, published: new Date().toISOString(), target: name, lodestar }, null, 2) + '\n')
+}
 phase('upload')
 step(`${DRY ? 'Dry run: what rsync would change' : 'Uploading'} → ${target.host}:${target.path}`)
 log(`  ${C.dim}left alone on the server: ${target.exclude.join(', ')}${C.r}`)
@@ -146,6 +158,6 @@ if (target.url) {
     live = `${target.url} responded ${res.status}`
   } catch (err) { live = `couldn't reach ${target.url} (${err.cause?.code || err.message})` }
 }
-fs.appendFileSync(path.join(ROOT, LOG_FILE), JSON.stringify({ target: name, commit: g.commit, subject: g.subject, at: new Date().toISOString(), host: target.host, path: target.path }) + '\n')
+record({ status: 'published', live })
 phase('done')
 log(`\n${C.g}✓ Published ${g.commit} to ${name}.${C.r}${live ? ` ${C.dim}${live}${C.r}` : ''}`)

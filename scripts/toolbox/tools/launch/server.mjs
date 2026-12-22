@@ -14,6 +14,20 @@ import { staticRows, readBlog } from '../../../launch-check/index.mjs'
 import { siteRoutes } from '../../routes.mjs'
 import { buildEnv } from '../seo/server.mjs'
 
+// The last full run, kept between dev-server restarts (node_modules/.cache
+// is never committed). The Overview reads it instead of crawling again.
+const cacheFile = (ctx) => path.join(ctx.root, 'node_modules/.cache/lodestar-tools/launch-check.json')
+export function savedRun(ctx) {
+  try { return JSON.parse(fs.readFileSync(cacheFile(ctx), 'utf8')) } catch { return null }
+}
+function saveRun(ctx, body) {
+  const { rows, summary, pages } = body || {}
+  if (!Array.isArray(rows) || !summary || !Array.isArray(pages)) throw Object.assign(new Error('expected { rows, summary, pages }'), { status: 400 })
+  fs.mkdirSync(path.dirname(cacheFile(ctx)), { recursive: true })
+  fs.writeFileSync(cacheFile(ctx), JSON.stringify({ at: new Date().toISOString(), rows, summary, pages }))
+  return { ok: true }
+}
+
 // In dev, vite-imagetools serves images at hashed URLs (/@imagetools/3319…),
 // so a placeholder's file name isn't in the page. Ask Vite what URL each
 // placeholder gets, so the browser side can recognize them.
@@ -43,6 +57,8 @@ export default {
     'crawl.mjs': new URL('./crawl.mjs', import.meta.url), // also used by Publish
   },
   api: {
+    'GET saved': (ctx) => ({ run: savedRun(ctx) }),
+    'POST save': (ctx, body) => saveRun(ctx, body),
     'GET static': async (ctx) => {
       const { site, core, routes, generated } = await siteRoutes(ctx)
       const blog = readBlog({ root: ctx.root, site, core })

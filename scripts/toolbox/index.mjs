@@ -20,13 +20,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { checkRequest } from './security.mjs'
+import overview from './tools/overview/server.mjs'
 import theme from './tools/theme/server.mjs'
 import seo from './tools/seo/server.mjs'
 import launch from './tools/launch/server.mjs'
 import publish from './tools/publish/server.mjs'
 
 const ROUTE = '/__tools'
-const TOOLS = [theme, seo, launch, publish]
+const TOOLS = [overview, theme, seo, launch, publish] // the first one is the landing page
 const MAX_BODY = 1024 * 1024
 
 const byId = Object.fromEntries(TOOLS.map((t) => [t.id, t]))

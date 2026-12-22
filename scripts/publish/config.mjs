@@ -120,12 +120,24 @@ export function rsyncArgs(target, { dryRun = false, batch = false } = {}) {
   ]
 }
 
-export function lastPublishes(root) {
+function readLog(root) {
   const file = path.join(root, LOG_FILE)
-  if (!fs.existsSync(file)) return {}
+  if (!fs.existsSync(file)) return []
+  return fs.readFileSync(file, 'utf8').split('\n').flatMap((line) => {
+    try { const e = JSON.parse(line); return e.target ? [{ status: 'published', ...e }] : [] } catch { return [] }
+  })
+}
+
+// target -> the last successful publish (older entries have no status: they were all successes)
+export function lastPublishes(root) {
   const out = {}
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    try { const e = JSON.parse(line); if (e.target) out[e.target] = e } catch {}
-  }
+  for (const e of readLog(root)) if (e.status === 'published') out[e.target] = e
+  return out
+}
+
+// target -> the last attempt, whatever happened (published, stopped or failed)
+export function lastAttempts(root) {
+  const out = {}
+  for (const e of readLog(root)) out[e.target] = e
   return out
 }

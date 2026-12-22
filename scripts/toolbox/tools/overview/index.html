@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · LodeStar tools</title>
+<!-- The Overview tool in the dev toolbox (/__tools): the landing page.
+     Data from ./server.mjs; nothing is crawled unless you ask. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<script src="/__tools/client.js"></script>
+<style>
+  body { overflow-y: auto; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 22px 24px 60px; }
+  header { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  header .t { flex: 1; min-width: 220px; }
+  h1 { font-size: 19px; font-weight: 680; }
+  .sub { color: var(--ui-muted); font-size: 12.5px; margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--ui-panel); border: 1px solid var(--ui-line); color: var(--ui-text); }
+  .pill.warn { background: var(--ui-warn-bg); border-color: transparent; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; align-items: start; }
+  .card { background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card h2 { font-size: 11px; font-weight: 680; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-muted); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card h2 .act + .act { margin-left: 14px; }
+  .card h2 .act { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 550; font-size: 12px; }
+  .link { border: 0; background: none; color: var(--ui-accent); padding: 0; font: inherit; cursor: pointer; }
+  .link:hover { text-decoration: underline; }
+  .link:disabled { color: var(--ui-muted); cursor: default; text-decoration: none; }
+
+  .line { display: grid; grid-template-columns: 18px 1fr; gap: 9px; align-items: start; padding: 6px 0; font-size: 13px; }
+  .line + .line { border-top: 1px solid var(--ui-line); }
+  .line small { display: block; color: var(--ui-muted); font-size: 12px; margin-top: 1px; overflow-wrap: anywhere; }
+  .st { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 10.5px/1 system-ui, sans-serif; margin-top: 1px; }
+  .st.pass { background: var(--ui-ok-bg); color: var(--ui-ok); }
+  .st.warn { background: var(--ui-warn-bg); color: var(--ui-warn); }
+  .st.fail { background: var(--ui-bad-bg); color: var(--ui-bad); }
+  .st.info, .st.wait { background: var(--ui-info-bg); color: var(--ui-info); }
+  .st.wait { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+  .mono { font: 12px var(--mono); }
+  ul.commits { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 2px; }
+  ul.commits li { display: grid; grid-template-columns: 58px 1fr auto; gap: 8px; font-size: 12.5px; }
+  ul.commits li .mono { color: var(--ui-muted); }
+  ul.commits li .when { color: var(--ui-muted); font-size: 11.5px; white-space: nowrap; }
+  ul.commits li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .stat { background: var(--ui-field); border: 1px solid var(--ui-line); border-radius: 8px; padding: 9px 11px; }
+  .stat b { display: block; font-size: 20px; font-weight: 680; line-height: 1.15; }
+  .stat span { font-size: 12px; color: var(--ui-muted); }
+  .note { font-size: 12px; color: var(--ui-muted); margin-top: 10px; }
+  .note code, .card code { font: 11.5px var(--mono); }
+
+  .changelog h3 { font-size: 14px; font-weight: 650; }
+  .changelog h3 small { font-weight: 450; color: var(--ui-muted); font-size: 12px; margin-left: 6px; }
+  .changelog p { font-size: 12.5px; margin-top: 4px; }
+  .changelog ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 2px; }
+  .ver { font-size: 22px; font-weight: 700; }
+  .ver.unknown { font-size: 15px; color: var(--ui-muted); font-weight: 600; }
+  .split { display: grid; grid-template-columns: 190px 1fr; gap: 18px; }
+  .target + .target { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
+  .target-name { font-size: 12px; font-weight: 650; margin-bottom: 2px; }
+
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .split { grid-template-columns: 1fr; gap: 10px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <h1 id="name">Overview</h1>
+      <div class="sub" id="sub">Loading…</div>
+    </div>
+    <button class="btn" id="refresh">Refresh</button>
+  </header>
+  <div class="grid">
+    <section class="card wide" id="publishing"></section>
+    <section class="card" id="live"></section>
+    <section class="card" id="health"></section>
+    <section class="card" id="content"></section>
+    <section class="card" id="recent"></section>
+    <section class="card wide" id="lodestar"></section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { runLaunchCheck } from '/__tools/launch/crawl.mjs'
+
+const $ = (id) => document.getElementById(id)
+const GLYPH = { pass: '✓', warn: '!', fail: '✕', info: '–', wait: '…' }
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue
+    if (k === 'class') el.className = v
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else el.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid))
+  return el
+}
+const badge = (s) => h('span', { class: `st ${s}`, 'aria-hidden': 'true' }, GLYPH[s])
+const line = (s, main, small) => h('div', { class: 'line' }, badge(s), h('div', {}, main, small ? h('small', {}, small) : null))
+const openTool = (tool, path) => parent.postMessage({ type: 'lodestar-tools:open', tool, path }, location.origin)
+const toolLink = (tool, text) => h('button', { class: 'link act', onclick: () => openTool(tool) }, text)
+const plural = (n, one, many = one + 's') => `${n.toLocaleString()} ${n === 1 ? one : many}`
+function ago(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000
+  if (!isFinite(s)) return ''
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.round(s / 60)} min ago`
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`
+  if (s < 86400 * 14) { const d = Math.round(s / 86400); return d === 1 ? 'yesterday' : `${d} days ago` }
+  return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+}
+const when = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+function toast(msg, ms = 2600) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show')
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms)
+}
+
+let S = null
+
+// ---------- header ----------
+function drawHeader() {
+  $('name').textContent = S.site.name || 'Overview'
+  if (S.site.name) document.title = `Overview · ${S.site.name}`
+  const v = S.lodestar.version
+  $('sub').replaceChildren(
+    h('span', { class: `pill${v ? '' : ' warn'}`, title: v ? 'The LodeStar release this site was made from ("lodestar" in package.json)' : 'Made before LodeStar recorded versions (0.6.0)' }, v ? `LodeStar ${v}` : 'LodeStar: unknown version'),
+    S.lodestar.template ? h('span', { class: 'pill' }, 'Template repo') : S.site.version ? h('span', {}, `Site version ${S.site.version}`) : null,
+    S.git.repo ? h('span', {}, `on ${S.git.branch}`) : null,
+  )
+}
+
+// ---------- publishing ----------
+function drawPublishing() {
+  const P = S.publish, g = S.git
+  const kids = [h('h2', {}, 'Publishing', toolLink('publish', 'Open Publish'))]
+  if (!P.configured) {
+    kids.push(P.errors.length
+      ? line('fail', `${P.file} has problems`, P.errors.join(' '))
+      : line('info', 'Not set up yet', h('span', {}, 'Run ', h('code', {}, 'npm run publish:setup'), ' in a terminal to connect this site to its server.')))
+  }
+  const split = h('div', { class: 'split' })
+  const targets = h('div', {})
+  for (const t of P.targets) {
+    const box = h('div', { class: 'target' }, h('div', { class: 'target-name' }, `${t.name}${t.url ? ` · ${t.url.replace(/^https?:\/\//, '')}` : ''}`))
+    if (!t.last) box.append(line('info', 'Never published from this computer'))
+    else {
+      box.append(line('pass', h('span', {}, `Published ${ago(t.last.at)} · `, h('span', { class: 'mono' }, t.last.commit), ` ${t.last.subject || ''}`), when(t.last.at)))
+      if (t.since?.count > 0) {
+        box.append(line('warn', `${plural(t.since.count, 'commit')} since then, not live yet`,
+          h('ul', { class: 'commits' }, t.since.commits.map(([c, s]) => h('li', {}, h('span', { class: 'mono' }, c), h('span', {}, s), h('span'))))))
+      } else if (t.since) box.append(line('pass', 'The live site has your latest commit'))
+    }
+    const a = t.attempt
+    if (a && a.status !== 'published' && (!t.last || a.at > t.last.at)) {
+      box.append(line(a.status === 'failed' ? 'fail' : 'warn',
+        `Last attempt ${a.status} ${a.step ? `at ${a.step === 'check' ? 'the launch check' : a.step}` : ''} · ${ago(a.at)}`, a.reason))
+    }
+    targets.append(box)
+  }
+  const local = h('div', {})
+  if (g.repo) {
+    local.append(
+      line(g.dirty ? 'warn' : 'pass', g.dirty ? `${plural(g.dirty, 'file')} not committed` : 'Everything committed'),
+      line(!g.upstream ? 'warn' : g.ahead ? 'warn' : 'pass', !g.upstream ? 'Not on GitHub' : g.ahead ? `${plural(g.ahead, 'commit')} not pushed` : 'Pushed to GitHub', g.upstream || `Branch ${g.branch} has no upstream`),
+    )
+  } else local.append(line('fail', 'Not a git repository'))
+  split.append(local, targets)
+  if (P.targets.length) kids.push(split)
+  else if (P.configured) kids.push(local)
+  else kids.push(local)
+  $('publishing').replaceChildren(...kids)
+}
+
+// ---------- live site ----------
+function drawLive(L) {
+  const kids = [h('h2', {}, 'Live site')]
+  const withUrl = S.publish.targets.filter((t) => t.url)
+  if (!withUrl.length) {
+    kids.push(line('info', 'No live address set', h('span', {}, 'Add ', h('code', {}, 'url'), ' to a target in publish.config.js.')))
+    return $('live').replaceChildren(...kids)
+  }
+  if (!L) {
+    for (const t of withUrl) kids.push(line('wait', t.url.replace(/^https?:\/\//, ''), 'Checking…'))
+    return $('live').replaceChildren(...kids)
+  }
+  for (const s of L.sites) {
+    const t = S.publish.targets.find((x) => x.name === s.target)
+    const host = s.url.replace(/^https?:\/\//, '')
+    const box = h('div', { class: 'target' })
+    if (L.sites.length > 1) box.append(h('div', { class: 'target-name' }, s.target))
+    if (s.error) box.append(line('fail', `${host} didn't respond`, s.error))
+    else box.append(line(s.status < 400 ? 'pass' : 'fail', h('span', {}, h('a', { href: s.url, target: '_blank', rel: 'noopener', class: 'link' }, host), ` responded ${s.status}`), `${s.ms} ms`))
+    if (s.certExpires) {
+      const days = Math.floor((new Date(s.certExpires) - Date.now()) / 86400000)
+      box.append(line(days < 7 ? 'fail' : days < 21 ? 'warn' : 'pass', days < 0 ? 'SSL certificate has expired' : `SSL certificate valid for ${plural(days, 'more day')}`,
+        `Expires ${new Date(s.certExpires).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}${days < 21 ? '. Forge renews Let\'s Encrypt certificates automatically; if this keeps dropping, check the site\'s SSL tab.' : ''}`))
+    }
+    if (!s.error) {
+      const v = s.version, lastCommit = t?.last?.commit
+      if (!v) box.append(line('info', 'Can\'t tell which version is live', 'No version.json yet. The next publish adds one.'))
+      else if (lastCommit && v.commit === lastCommit) box.append(line('pass', h('span', {}, 'Running ', h('span', { class: 'mono' }, v.commit), ', your last publish'), `Published ${when(v.published)}`))
+      else box.append(line('warn', h('span', {}, 'Running ', h('span', { class: 'mono' }, v.commit), lastCommit ? h('span', {}, ', not your last publish (', h('span', { class: 'mono' }, lastCommit), ')') : ''),
+        `Published ${when(v.published)}${lastCommit ? '. Someone else may have published, or the upload didn\'t finish.' : ', but not from this computer.'}`))
+    }
+    kids.push(box)
+  }
+  $('live').replaceChildren(...kids)
+}
+
+// ---------- health ----------
+let checking = null
+function drawHealth() {
+  const L = S.launch
+  const run = h('button', { class: 'link act', disabled: !!checking, onclick: runCheck }, checking ? 'Running…' : L ? 'Run again' : 'Run now')
+  const kids = [h('h2', {}, 'Launch check', run, toolLink('launch', 'Open'))]
+  if (checking) kids.push(line('wait', 'Checking the site…', checking))
+  if (!L) {
+    if (!checking) kids.push(line('info', 'Not run yet', 'Run the launch check to see what to fix before going live. Word and image totals come from it too.'))
+  } else {
+    const s = L.summary
+    kids.push(line(s.fail ? 'fail' : s.warn ? 'warn' : 'pass',
+      s.fail ? `${plural(s.fail, 'item')} to fix${s.warn ? `, ${s.warn} to check` : ''}` : s.warn ? `${plural(s.warn, 'item')} to check` : 'All clear',
+      `Checked ${ago(L.at)} · ${plural(L.pages, 'page')}`))
+    for (const r of L.rows) kids.push(line(r.status, r.label, r.detail))
+  }
+  $('health').replaceChildren(...kids)
+}
+async function runCheck() {
+  checking = 'Reading config…'
+  drawHealth()
+  try {
+    await runLaunchCheck({ onProgress: (i, n, p) => { checking = `Page ${i + 1} of ${n}: ${p}`; drawHealth() } })
+    // the crawl saves its result; give the save a moment, then reload
+    await new Promise((r) => setTimeout(r, 300))
+    checking = null
+    await load(false)
+  } catch (err) {
+    checking = null
+    drawHealth()
+    toast('Launch check failed: ' + err.message, 4000)
+  }
+}
+
+// ---------- content ----------
+function drawContent() {
+  const c = S.counts, L = S.launch
+  const stat = (n, label) => h('div', { class: 'stat' }, h('b', {}, n == null ? '–' : n.toLocaleString()), h('span', {}, label))
+  const stats = [stat(c.pages, c.pages === 1 ? 'page' : 'pages')]
+  if (c.items) stats.push(stat(c.items, 'collection items'))
+  if (c.posts) stats.push(stat(c.posts.published, c.posts.published === 1 ? 'post live' : 'posts live'))
+  if (c.docs) stats.push(stat(c.docs, 'docs'))
+  stats.push(stat(L?.words, 'words'), stat(L?.images, 'images'))
+  const kids = [h('h2', {}, 'Content'), h('div', { class: 'stats' }, stats)]
+  const notes = []
+  if (c.posts && (c.posts.drafts || c.posts.scheduled)) {
+    notes.push(`${plural(c.posts.drafts, 'draft')}, ${c.posts.scheduled} scheduled` +
+      (c.posts.next ? `. Next: "${c.posts.next.title}" on ${new Date(c.posts.next.date.replace(/^(\d{4})-(\d\d)-(\d\d)$/, '$1/$2/$3')).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : '') + '.')
+  }
+  if (!L) notes.push('Words and images appear after a launch check.')
+  else notes.push(`Words and images (unique) from the launch check ${ago(L.at)}.`)
+  notes.push(`Theme: ${S.theme.name}${S.theme.overrides ? `, with ${plural(S.theme.overrides, 'color')} changed in overrides.css` : ''}.`)
+  kids.push(h('div', { class: 'note' }, notes.join(' ')))
+  $('content').replaceChildren(...kids)
+}
+
+// ---------- recent work ----------
+function drawRecent() {
+  const kids = [h('h2', {}, 'Recent commits')]
+  if (!S.git.repo || !S.git.recent?.length) kids.push(line('info', 'No commits yet'))
+  else kids.push(h('ul', { class: 'commits' }, S.git.recent.map(([c, at, s]) => h('li', {}, h('span', { class: 'mono' }, c), h('span', { title: s }, s), h('span', { class: 'when' }, ago(at))))))
+  $('recent').replaceChildren(...kids)
+}
+
+// ---------- LodeStar ----------
+function drawLodestar() {
+  const L = S.lodestar, cl = L.changelog
+  const left = h('div', {},
+    h('div', { class: `ver${L.version ? '' : ' unknown'}` }, L.version ? `LodeStar ${L.version}` : 'Unknown version'),
+    h('div', { class: 'note', style: 'margin-top:4px' }, L.version
+      ? (L.template ? 'This is the template repo itself.' : 'The release this site was made from. Updates will start here.')
+      : 'This site was made before LodeStar recorded versions (0.6.0).'))
+  const right = h('div', { class: 'changelog' })
+  if (!cl) right.append(h('p', { class: 'note' }, 'No CHANGELOG.md.'))
+  else {
+    const LIMIT = 7
+    right.append(h('h3', {}, `Latest in the changelog: ${cl.version}`, cl.date ? h('small', {}, cl.date) : null))
+    // `code` in the changelog text shows as code
+    if (cl.intro) right.append(h('p', {}, cl.intro.split(/`([^`]+)`/).map((part, i) => (i % 2 ? h('code', {}, part) : part))))
+    if (cl.titles.length) right.append(h('ul', {}, cl.titles.slice(0, LIMIT).map((t) => h('li', {}, t)), cl.titles.length > LIMIT ? h('li', { style: 'list-style:none;margin-left:-18px;color:var(--ui-muted)' }, `…and ${cl.titles.length - LIMIT} more in CHANGELOG.md`) : null))
+    if (cl.unreleased) right.append(h('p', { class: 'note' }, `${plural(cl.unreleased, 'change')} under Unreleased, not in a release yet.`))
+  }
+  $('lodestar').replaceChildren(h('h2', {}, 'LodeStar'), h('div', { class: 'split' }, left, right))
+}
+
+// ---------- load ----------
+async function load(withLive = true) {
+  S = await LodestarTools.get('overview', 'state')
+  drawHeader(); drawPublishing(); drawHealth(); drawContent(); drawRecent(); drawLodestar()
+  if (S.launch) parent.postMessage({ type: 'lodestar-tools:badge', tool: 'launch', count: S.launch.summary.fail }, location.origin)
+  if (withLive) {
+    drawLive(null)
+    try { drawLive(await LodestarTools.get('overview', 'live')) }
+    catch (err) { $('live').replaceChildren(h('h2', {}, 'Live site'), line('warn', 'Couldn\'t check the live site', err.message)) }
+  }
+}
+$('refresh').onclick = () => load().catch((e) => toast(e.message))
+load().catch((e) => { $('sub').textContent = 'Couldn\'t load: ' + e.message })
+</script>
+</body>
+</html>

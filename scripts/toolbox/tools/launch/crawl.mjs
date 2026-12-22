@@ -23,7 +23,9 @@ function extract(f, route, placeholderMap) {
   const html = doc.body.innerHTML
   const found = new Set([...html.matchAll(PLACEHOLDER_RE)].map((m) => m[1]))
   for (const [url, name] of Object.entries(placeholderMap)) if (html.includes(url)) found.add(name)
-  return { route, title: doc.title, images, links, placeholders: [...[...found].sort(), ...stockPlaceholders(html)] }
+  const main = doc.querySelector('main') || doc.body
+  const words = ((main.innerText || '').match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length
+  return { route, title: doc.title, words, images, links, placeholders: [...[...found].sort(), ...stockPlaceholders(html)] }
 }
 
 function visit(f, route, placeholderMap) {
@@ -83,5 +85,8 @@ export async function runLaunchCheck({ onStatic, onProgress } = {}) {
   const rows = sortRows([...S.rows, ...pageRows(pages, { known })])
   const summary = summarize(rows)
   parent.postMessage({ type: 'lodestar-tools:badge', tool: 'launch', count: summary.fail }, location.origin)
+  // saved for the Overview (and the site map): totals without crawling again
+  const perPage = pages.map((p) => ({ route: p.route, title: p.title, words: p.words || 0, images: [...new Set((p.images || []).map((i) => i.src.split('?')[0]))] }))
+  window.LodestarTools.post('launch', 'save', { rows, summary, pages: perPage }).catch(() => {})
   return { rows, summary, pages: live.length }
 }

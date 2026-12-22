@@ -143,8 +143,11 @@ What happens, stopping at the first problem:
 4. **Upload:** `rsync -avz --delete` from `public/` to the server.
 5. **Live check:** requests the site's URL and prints the status.
 
-Each publish adds a line to `publish.log` (not committed), which the
-toolbox shows as "Last published".
+Each publish, including ones that stop or fail, adds a line to
+`publish.log` (not committed), which the toolbox's Overview and Publish
+tools read. A publish also uploads a small `version.json` (commit, time,
+LodeStar version) so the Overview can tell which commit the live site is
+running.
 
 Flags: `--yes` doesn't ask (for scripts), `--allow-failures` publishes even
 if the launch check fails, and `--skip-build` uploads the existing `public/`.

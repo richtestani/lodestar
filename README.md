@@ -393,6 +393,28 @@ tool's `server.mjs` API and `index.html` UI). To add a tool, make a folder
 like `tools/theme/` and add it to `TOOLS` in `index.mjs`. `GET` actions read;
 `POST` actions get the stricter checks.
 
+#### Overview
+
+The page `/__tools` opens on: where this site stands, without crawling
+anything.
+
+- **Publishing:** the last publish per target, how the last attempt ended
+  (published, stopped at a check, or failed), commits that aren't live yet,
+  and uncommitted or unpushed work.
+- **Live site:** whether it responds and how fast, days until the SSL
+  certificate expires, and which commit it's running (from the
+  `version.json` each publish uploads), compared with your last publish.
+- **Launch check:** the last run's result with its fails and warnings.
+  **Run now** runs it here.
+- **Content:** pages, collection items, posts (with drafts and the next
+  scheduled one), docs, plus words and unique images from the last launch
+  check. Also the theme and how many colors `overrides.css` changes.
+- **Recent commits**, and the **LodeStar** version the site was made from
+  with the latest changelog entry.
+
+The last launch check run is kept in `node_modules/.cache/lodestar-tools/`,
+so it survives restarting the dev server.
+
 #### Theme
 
 The site loads in a frame beside every color token from the contract, plus
