@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { row, stockPlaceholders } from './rules.mjs'
 import { rootTokens, checkPairs } from './contrast.mjs'
+import { themeFile as findTheme } from '../theme-files.mjs'
 
 const PLACEHOLDER_HOST = /(^|\.)example\.(com|org|net)$/i
 const SAMPLE_PHONE = /\(555\)|\b555[-. ]\d{4}\b/ // (555) area code or 555-xxxx exchange
@@ -117,8 +118,8 @@ export function staticRows({ root, site, env, blog }) {
   {
     const themesDir = path.join(root, 'src/themes')
     const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '')
-    const themeFile = path.join(themesDir, `${site.theme}.css`)
-    if (!/^[\w-]+$/.test(String(site.theme)) || !fs.existsSync(themeFile)) {
+    const themeFile = findTheme(root, site.theme)
+    if (!themeFile) {
       rows.push(row('contrast', 'Color contrast', 'info', `Couldn't find the theme file for "${site.theme}".`))
     } else {
       const tokens = rootTokens(read(themeFile), read(path.join(themesDir, 'overrides.css')))

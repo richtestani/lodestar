@@ -10,6 +10,7 @@
 // ============================================================
 import fs from 'node:fs'
 import path from 'node:path'
+import { themeFile } from '../../../theme-files.mjs'
 
 const BLOCK_START = '/* LODESTAR:THEME-EDITOR'
 const BLOCK_END = '/* LODESTAR:THEME-EDITOR:END */'
@@ -42,7 +43,7 @@ const SAFE_THEME = /^[a-z0-9][a-z0-9_-]*$/i
 
 const files = (ctx) => {
   const themesDir = path.join(ctx.root, 'src/themes')
-  return { themesDir, overridesFile: path.join(themesDir, 'overrides.css') }
+  return { overridesFile: path.join(themesDir, 'overrides.css') }
 }
 const bad = (msg) => Object.assign(new Error(msg), { status: 400 })
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '')
@@ -50,11 +51,13 @@ const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '')
 async function state(ctx) {
   const { theme } = await ctx.site()
   if (!SAFE_THEME.test(String(theme))) throw new Error(`theme in src/config/site.js isn't a plain name: ${theme}`)
-  const { themesDir, overridesFile } = files(ctx)
+  const file = themeFile(ctx.root, theme)
+  if (!file) throw new Error(`no theme file for "${theme}"`)
+  const { overridesFile } = files(ctx)
   const { outside, block } = splitOverrides(read(overridesFile))
   return {
     theme,
-    themeTokens: rootTokens(fs.readFileSync(path.join(themesDir, `${theme}.css`), 'utf8')),
+    themeTokens: rootTokens(fs.readFileSync(file, 'utf8')),
     handTokens: rootTokens(outside), // overrides.css lines written by hand (outside the editor's block)
     editorTokens: rootTokens(block),
   }

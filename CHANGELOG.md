@@ -8,6 +8,11 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **Pro themes.** Themes installed by lodestar-pro-modules into
+  `src/themes/pro/` are picked up by name, with their fonts, by the dev
+  server, the build, the Theme tool and the launch check.
+- **Theme rules.** An optional `<name>.rules.css` beside a theme file can
+  restyle modules, not just recolor them. It loads before `custom.css`.
 - **Overview** in the toolbox, now the page `/__tools` opens on: LodeStar
   version and the latest changelog entry; publishing (last publish, how the
   last attempt ended, commits not live yet, uncommitted and unpushed work);

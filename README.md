@@ -365,6 +365,17 @@ with no matching file fails the build instead of quietly doing nothing.
 Per-site tweaks such as a brand accent go in `src/themes/overrides.css`, which
 layers on top of whichever theme is active and survives a switch.
 
+**Pro themes.** lodestar-pro-modules can install themes into
+`src/themes/pro/`. They're picked up automatically: set `theme` to the name,
+nothing else to wire. A theme in `src/themes/` wins over a pro one with the
+same name.
+
+**Themes that restyle modules.** A `<name>.rules.css` next to a theme file is
+optional and holds ordinary CSS rules, for looks tokens can't reach. It loads
+unlayered, before `custom.css`. Its selectors start with `:root:root` to beat
+the modules' own scoped styles, so to override one in `custom.css`, copy its
+selector as is.
+
 ### Toolbox (dev only)
 
 With `npm run dev` running, open **`/__tools`** (the address is printed under

@@ -3,7 +3,8 @@
 // one place a site's look is chosen.
 //
 //   • `import 'virtual:lodestar-theme.css'` (in main.js) resolves to
-//     src/themes/<theme>.css
+//     src/themes/<theme>.css, or src/themes/pro/<theme>.css for a theme
+//     installed by lodestar-pro-modules (see theme-files.mjs)
 //   • the <!-- LODESTAR:FONTS --> block in index.html is rewritten with
 //     that theme's Google Fonts link (from src/themes/registry.js)
 //   • in dev, editing `theme` in site.js reloads the page with the new
@@ -11,26 +12,23 @@
 //   • a theme name with no matching .css file stops the build (and
 //     shows the error overlay in dev) instead of silently doing nothing
 //   • the theme is wrapped in @layer theme so overrides.css can win
+//   • a <theme>.rules.css next to it, if there is one, is added unlayered
+//     so it can restyle modules; custom.css still loads after it
 // ============================================================
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { availableThemes, isThemeName, themeDirs, themeFile as findTheme, themeMeta, themeRulesFile } from './theme-files.mjs'
 
 const VIRTUAL_ID = 'virtual:lodestar-theme.css'
-// Files in src/themes/ that aren't selectable themes
-const NOT_THEMES = new Set(['base', 'overrides'])
 
 export default function lodestarTheme() {
-  let root, siteFile, themesDir, logger
+  let root, siteFile, logger
   let theme = null     // current theme name from site.js
   let problem = null   // error message when the theme can't be used
 
-  const available = () => fs.readdirSync(themesDir)
-    .filter(f => f.endsWith('.css') && !f.startsWith('_'))
-    .map(f => f.slice(0, -4))
-    .filter(n => !NOT_THEMES.has(n))
-
-  const themeFile = (name) => path.join(themesDir, `${name}.css`)
+  const available = () => availableThemes(root)
+  const themeFile = (name) => findTheme(root, name)
 
   // site.js is plain ESM with no imports (the prerender step already
   // loads config/ under plain Node), so importing it is safe. The query
@@ -50,16 +48,15 @@ export default function lodestarTheme() {
     theme = name
     if (typeof name !== 'string' || !name) {
       problem = `src/config/site.js must export a theme name, e.g. export const theme = 'north'. Available: ${available().join(', ')}`
-    } else if (NOT_THEMES.has(name) || name.startsWith('_') || !fs.existsSync(themeFile(name))) {
-      problem = `theme "${name}" (src/config/site.js) has no src/themes/${name}.css. Available: ${available().join(', ')}`
+    } else if (!isThemeName(name) || !themeFile(name)) {
+      problem = `theme "${name}" (src/config/site.js) has no src/themes/${name}.css (or src/themes/pro/${name}.css, from lodestar-pro-modules). Available: ${available().join(', ')}`
     } else {
       problem = null
     }
   }
 
   async function fontsFor(name) {
-    const reg = await import(pathToFileURL(path.join(themesDir, 'registry.js')).href + `?t=${Date.now()}`)
-    return reg.THEMES?.[name]?.fonts || null
+    return (await themeMeta(root, name))?.fonts || null
   }
 
   return {
@@ -70,7 +67,6 @@ export default function lodestarTheme() {
     configResolved(config) {
       root = config.root
       siteFile = path.join(root, 'src/config/site.js')
-      themesDir = path.join(root, 'src/themes')
       logger = config.logger
     },
 
@@ -94,7 +90,10 @@ export default function lodestarTheme() {
     // Inside one layer, the later file wins: theme (main.js) then overrides.
     transform(code, id) {
       if (!theme || problem || id.split('?')[0] !== themeFile(theme)) return null
-      return { code: `@layer theme {\n${code}\n}\n`, map: null }
+      const rules = themeRulesFile(root, theme)
+      const hasRules = rules && fs.existsSync(rules)
+      if (hasRules) this.addWatchFile(rules)
+      return { code: `@layer theme {\n${code}\n}\n${hasRules ? fs.readFileSync(rules, 'utf8') : ''}`, map: null }
     },
 
     async transformIndexHtml(html) {
@@ -110,8 +109,8 @@ export default function lodestarTheme() {
     configureServer(server) {
       const onChange = async (file) => {
         const f = path.resolve(file)
-        const newThemeFile = problem && path.dirname(f) === themesDir && f.endsWith('.css')
-        if (f !== siteFile && f !== path.join(themesDir, 'registry.js') && !newThemeFile) return
+        const newThemeFile = problem && themeDirs(root).includes(path.dirname(f)) && f.endsWith('.css')
+        if (f !== siteFile && !themeDirs(root).some(d => f === path.join(d, 'registry.js')) && !newThemeFile) return
         const before = `${theme}|${problem}`
         await refresh()
         if (f === siteFile && `${theme}|${problem}` === before) return
