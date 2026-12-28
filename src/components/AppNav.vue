@@ -205,15 +205,17 @@ onUnmounted(() => { document.body.style.overflow = '' })
 .nav-scrim { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 290; }
 .nav-scrim.visible { display: block; }
 
-/* Drawer for minimal style + all mobile */
+/* Drawer for minimal style + all mobile. Closed, it stays in place and is
+   clipped shut: parked off the right edge, it let iPhones drag the whole page
+   sideways. Hidden also keeps its links out of the tab order. */
 .nav--minimal .nav-links {
   top: 0; right: 0; width: min(340px, 86vw); height: 100dvh;
   flex-direction: column; align-items: stretch; gap: 0;
   background: var(--bg); border-left: 1px solid var(--border);
   padding-top: calc(var(--nav-height) + 0.5rem);
-  transform: translateX(100%); transition: transform 0.3s ease; z-index: 300;
+  clip-path: inset(0 0 0 100%); visibility: hidden; transition: clip-path 0.3s ease, visibility 0s 0.3s; z-index: 300;
 }
-.nav--minimal .nav-links.open { transform: translateX(0); }
+.nav--minimal .nav-links.open { clip-path: inset(0); visibility: visible; transition: clip-path 0.3s ease; }
 .nav--minimal .nav-link { width: 100%; height: auto; line-height: 1; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); }
 .nav--minimal .nav-cta-item { margin: 1.25rem 1.5rem 0; }
 .nav--minimal .nav-cta { width: 100%; text-align: center; }
@@ -232,9 +234,9 @@ onUnmounted(() => { document.body.style.overflow = '' })
     flex-direction: column; align-items: stretch; gap: 0;
     background: var(--bg); border-left: 1px solid var(--border);
     padding-top: calc(var(--nav-height) + 0.5rem);
-    transform: translateX(100%); transition: transform 0.3s ease; z-index: 300; overflow-y: auto;
+    clip-path: inset(0 0 0 100%); visibility: hidden; transition: clip-path 0.3s ease, visibility 0s 0.3s; z-index: 300; overflow-y: auto;
   }
-  .nav-links.open { transform: translateX(0); }
+  .nav-links.open { clip-path: inset(0); visibility: visible; transition: clip-path 0.3s ease; }
   .nav-link { width: 100%; height: auto; line-height: 1; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); }
   .nav-cta-item { margin: 1.25rem 1.5rem 0; }
   .nav-cta { width: 100%; text-align: center; }

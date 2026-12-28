@@ -28,6 +28,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   the Overview, in `node_modules/.cache/lodestar-tools/`.
 - `/__tools` always opens on the Overview instead of the last tool used.
 
+### Fixed
+- **Pages could slide sideways on phones.** The closed menu waited just off
+  the right edge, where iPhones can drag to it. It now stays on screen, clipped
+  shut, and its links can't be tabbed to until it opens.
+- **Long code widened docs and row pages on small screens.** It now scrolls
+  inside its own block.
+
 ## [0.6.0] — 2026-12-21
 
 LodeStar 0.6.0: the dev toolbox (`/__tools`), launch check, one-command

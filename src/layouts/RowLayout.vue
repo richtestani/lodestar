@@ -90,6 +90,8 @@ function isStickyColumn(row, columnIndex) {
   margin-bottom: 3rem;
 }
 .row-layout__row.is-flush { margin-bottom: 0; gap: 0; }
+/* a long line of code scrolls inside its block instead of widening the page */
+.row-layout__column { min-width: 0; }
 
 .row-layout__column.is-sticky {
   position: sticky;

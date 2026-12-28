@@ -74,6 +74,9 @@ h1, h2, h3 { font-family: var(--font-display); line-height: var(--display-leadin
   line-height: 1.7;
   max-width: 70ch;
 }
+/* long code scrolls inside its own block; long names in a sentence wrap */
+.prose pre { overflow-x: auto; }
+.prose :not(pre) > code { overflow-wrap: anywhere; }
 
 .prose h2 {
   margin-top: 2.5rem;
