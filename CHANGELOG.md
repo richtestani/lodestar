@@ -28,6 +28,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   version), so the Overview can compare the live site with your last publish.
 
 ### Changed
+- **Setup asks which folder to create the site in** and remembers the answer on
+  this computer. It starts with `~/Sites` if there is one, otherwise next to the
+  template as before. `--in <folder>` skips the question. A name that's already
+  taken is now caught right away instead of after all the questions.
 - `publish.log` records publishes that stop or fail too, with the step and
   the reason.
 - The launch check saves its last run (with words and images per page) for

@@ -10,9 +10,10 @@ Forge/Vultr staging, Bluehost production).
 ## Start a new site
 
 ```
-node setup.mjs                      # interactive — asks name, template, theme, nav, pages, contact
+node setup.mjs                      # interactive — asks folder, name, template, theme, nav, pages, contact
 node setup.mjs --yes                # non-interactive, all defaults (handy for a quick look)
 node setup.mjs --template service   # skip the template question (combines with --yes)
+node setup.mjs --in ~/Sites         # folder to create the site in, without asking
 ```
 
 ### Site templates
@@ -39,14 +40,18 @@ To add one, copy `templates/service.mjs`; its header comment documents the
 shape (`name`, `label`, `theme`, `navStyle`, `nav`, and a `build()` that
 returns `homeSections`, `pages`, `homePage` and `footerColumns`).
 
-It creates a **sibling folder** next to this template, writes `src/config/*`
+It creates a **new folder** for the site, writes `src/config/*`
 from your answers, sets the theme + matching Google Fonts, and prints next steps:
 
 ```
-cd ../your-site
+cd ~/Sites/your-site
 npm install
 npm run dev
 ```
+
+**Where sites go.** Setup asks which folder to create the site in and offers the
+one you used last time (saved in `~/.config/lodestar/setup.json`). The first
+time, that's `~/Sites` if you have one, otherwise the folder `lodestar/` is in.
 
 Keep this `lodestar/` folder as the master template; never deploy it directly.
 
