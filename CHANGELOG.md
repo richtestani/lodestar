@@ -8,6 +8,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **View site** at the top of the toolbox sidebar opens the site in a new tab.
 - **Add-ons** in the toolbox: install or update Pro modules and Pro themes with
   a button. It downloads from GitHub with your own git sign-in, shows whether
   there's a newer version, and asks before replacing files you've edited.
@@ -43,6 +44,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   To import an SVG as a Vue component, install it in that site.
 
 ### Fixed
+- The Overview showed a stray "null" for a site that isn't a git repo yet.
 - **Docs weren't in the menu.** Setup now adds a docs page
   (`config/pages/docs.js`, `view: 'docs'`), so the link shows in the menu and
   footer and can be renamed or moved like any other page.

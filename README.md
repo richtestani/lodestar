@@ -392,6 +392,7 @@ selector as is.
 With `npm run dev` running, open **`/__tools`** (the address is printed under
 Vite's `Local:` line). It's one page with a sidebar of tools; each tool keeps
 its state while you switch between them, and the sidebar collapses to icons.
+**View site** at the top opens the site you're working on in a new tab.
 The old `/__theme` address redirects to the Theme tool.
 
 The toolbox exists only under `npm run dev`. It isn't part of `vite build` or
