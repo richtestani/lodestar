@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add-ons · LodeStar tools</title>
+<!-- The Add-ons tool in the dev toolbox (/__tools). Its API is ./server.mjs. -->
+<link rel="stylesheet" href="/__tools/ui.css">
+<script src="/__tools/client.js"></script>
+<style>
+  body { overflow-y: auto; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 22px 24px 60px; }
+  h1 { font-size: 17px; font-weight: 650; }
+  .sub { color: var(--ui-muted); font-size: 12.5px; margin-top: 2px; }
+  code { font: 12px var(--mono); }
+  .card { margin-top: 16px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 16px; }
+  .top { display: flex; gap: 16px; align-items: flex-start; }
+  .top > div { flex: 1; min-width: 0; }
+  .top .btn { flex: none; min-width: 84px; }
+  h2 { font-size: 14px; font-weight: 650; }
+  .card p { font-size: 12.5px; color: var(--ui-muted); margin-top: 3px; }
+  .status { font-size: 12.5px; margin-top: 10px; }
+  .status.new { color: var(--ui-warn); }
+  .status.ok { color: var(--ui-ok); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 12.5px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui-line); }
+  dt { color: var(--ui-muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .msg { margin-top: 12px; padding: 9px 11px; border-radius: 7px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.bad { background: var(--ui-bad-bg); color: var(--ui-bad); }
+  .msg.good { background: var(--ui-ok-bg); color: var(--ui-ok); }
+  .note { background: var(--ui-warn-bg); color: var(--ui-warn); border-radius: 8px; padding: 10px 12px; margin-top: 16px; }
+  dialog { margin: auto; border: 1px solid var(--ui-line); border-radius: 12px; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--ui-panel); color: var(--ui-text); }
+  dialog::backdrop { background: rgba(0,0,0,0.35); }
+  dialog .pad { padding: 18px 20px; }
+  dialog p { margin-top: 8px; }
+  dialog ul { margin: 8px 0 0; padding-left: 18px; font: 12px var(--mono); max-height: 200px; overflow: auto; }
+  dialog .btns { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--ui-line); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Add-ons</h1>
+  <div class="sub">Downloads each package from GitHub with your own git sign-in and copies it into this site.</div>
+  <div class="note" id="template" hidden>This is the LodeStar template, so installing is off here. Open the toolbox in a site made from it.</div>
+  <div id="packs"></div>
+</div>
+<dialog id="confirm" aria-labelledby="cTitle">
+  <div class="pad">
+    <h2 id="cTitle"></h2>
+    <p>These files have changes that aren't in the installed package or aren't committed. Going on replaces them, and uncommitted changes can't be brought back.</p>
+    <ul id="cFiles"></ul>
+  </div>
+  <div class="btns">
+    <button class="btn" id="cCancel">Cancel</button>
+    <button class="btn primary" id="cGo">Replace them</button>
+  </div>
+</dialog>
+
+<script type="module">
+const $ = (id) => document.getElementById(id)
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue
+    if (k === 'class') el.className = v
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else el.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid))
+  return el
+}
+
+let S = null      // server state
+let latest = null // { modules: { commit } | { error }, themes: … }; null while asking GitHub
+let working = null
+const messages = {} // pack id → { ok, text }
+
+const day = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+const label = (p) => p.version ? `v${p.version}${p.commit ? ` (${p.commit.slice(0, 7)})` : ''}` : 'version not recorded'
+
+function status(p) {
+  const l = latest?.[p.id]
+  if (!p.installed) return ['', l?.error || 'Not installed.']
+  const here = `Installed: ${label(p)}${p.at ? `, ${day(p.at)}` : ''}.`
+  if (!latest) return ['', `${here} Checking for updates…`]
+  if (l.error) return ['', `${here} ${l.error}`]
+  if (l.commit === p.commit) return ['ok', `${here} Up to date.`]
+  return ['new', p.commit ? `${here} There's a newer version.` : `${here} Update to get the current one.`]
+}
+
+function render() {
+  $('template').hidden = !S.template
+  $('packs').replaceChildren(...S.packs.map((p) => {
+    const [cls, text] = status(p)
+    const current = p.installed && latest?.[p.id]?.commit && latest[p.id].commit === p.commit
+    const m = messages[p.id]
+    const verb = !p.installed ? 'Install' : current ? 'Reinstall' : 'Update'
+    return h('section', { class: 'card', 'data-pack': p.id },
+      h('div', { class: 'top' },
+        h('div', {}, h('h2', {}, p.title), h('p', {}, p.text)),
+        h('button', { class: `btn${current ? '' : ' primary'}`, disabled: S.template || !!working, 'aria-label': `${verb} ${p.title}`, onclick: () => ask(p) },
+          working === p.id ? 'Installing…' : verb)),
+      h('div', { class: `status ${cls}` }, text),
+      p.installed ? h('dl', {},
+        p.themes.length ? [h('dt', {}, 'Themes'), h('dd', {}, p.themes.join(', '))] : null,
+        h('dt', {}, 'Modules'), h('dd', {}, p.modules.join(', ')),
+        h('dt', {}, 'Folders'), h('dd', {}, h('code', {}, p.folders.join(', ')))) : null,
+      m ? h('div', { class: `msg ${m.ok ? 'good' : 'bad'}`, role: 'status' }, m.text) : null)
+  }))
+}
+
+function ask(p) {
+  if (!p.changed.length) return install(p)
+  $('cTitle').textContent = `Replace ${p.title.toLowerCase()}?`
+  $('cFiles').replaceChildren(...p.changed.slice(0, 50).map((f) => h('li', {}, f)), ...(p.changed.length > 50 ? [h('li', {}, `and ${p.changed.length - 50} more`)] : []))
+  $('cGo').onclick = () => { $('confirm').close(); install(p) }
+  $('confirm').showModal()
+}
+$('cCancel').onclick = () => $('confirm').close()
+
+async function install(p) {
+  working = p.id
+  delete messages[p.id]
+  render()
+  try {
+    await LodestarTools.post('addons', 'install', { id: p.id })
+    messages[p.id] = { ok: true, text: `Done. ${p.next} Commit the new files when you're happy with them.` }
+  } catch (err) { messages[p.id] = { ok: false, text: err.message } }
+  working = null
+  await load()
+}
+
+async function load() {
+  S = await LodestarTools.get('addons', 'state')
+  render()
+}
+load().then(async () => {
+  latest = await LodestarTools.get('addons', 'latest').catch(() => Object.fromEntries(S.packs.map((p) => [p.id, { error: "Couldn't check GitHub." }])))
+  render()
+}).catch((e) => { $('packs').textContent = `Couldn't read this site's add-ons: ${e.message}` })
+</script>
+</body>
+</html>

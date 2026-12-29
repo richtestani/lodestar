@@ -25,6 +25,7 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { proDirs } from './theme-files.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const OUT_DIR = path.join(ROOT, 'public')
@@ -301,11 +302,10 @@ async function validateModules(site, baseManifest) {
   const { BASE_MODULES, BASE_NAV_STYLES } = baseManifest
   const errors = []
 
-  const proManifestPath = path.join(ROOT, 'src/modules/pro/manifest.js')
-  const proInstalled = fs.existsSync(proManifestPath)
-  const PRO_MODULES = proInstalled
-    ? (await import(pathToFileURL(proManifestPath))).PRO_MODULES || []
-    : []
+  const proManifests = proDirs(path.join(ROOT, 'src/modules'))
+    .map((d) => path.join(d, 'manifest.js')).filter((f) => fs.existsSync(f))
+  const PRO_MODULES = []
+  for (const f of proManifests) PRO_MODULES.push(...((await import(pathToFileURL(f))).PRO_MODULES || []))
 
   const usedModules = new Set()
   // a section's before/after slots hold section entries too
@@ -330,9 +330,7 @@ async function validateModules(site, baseManifest) {
 
   for (const name of usedModules) {
     if (BASE_MODULES.includes(name) || PRO_MODULES.includes(name)) continue
-    errors.push(proInstalled
-      ? `module "${name}" isn't registered in modules/registry.js or the installed lodestar-pro-modules — check the name`
-      : `module "${name}" isn't a base module — if it's premium, install lodestar-pro-modules into modules/pro/ (see README)`)
+    errors.push(`module "${name}" isn't a base module or in an installed pro package — check the name, or install lodestar-pro-modules or lodestar-pro-themes (see README)`)
   }
 
   const navStyle = site.nav?.style

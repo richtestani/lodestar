@@ -8,8 +8,14 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
-- **Pro themes.** Themes installed by lodestar-pro-modules into
-  `src/themes/pro/` are picked up by name, with their fonts, by the dev
+- **Add-ons** in the toolbox: install or update Pro modules and Pro themes with
+  a button. It downloads from GitHub with your own git sign-in, shows whether
+  there's a newer version, and asks before replacing files you've edited.
+- **More than one premium package.** Any `pro` or `pro-*` folder in
+  `src/modules/` and `src/themes/` is picked up, so lodestar-pro-modules and
+  lodestar-pro-themes can be installed side by side.
+- **Pro themes.** Themes installed by lodestar-pro-themes into
+  `src/themes/pro-themes/` are picked up by name, with their fonts, by the dev
   server, the build, the Theme tool and the launch check.
 - **Theme rules.** An optional `<name>.rules.css` beside a theme file can
   restyle modules, not just recolor them. It loads before `custom.css`.
@@ -22,6 +28,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   version), so the Overview can compare the live site with your last publish.
 
 ### Changed
+- **Setup asks which folder to create the site in** and remembers the answer on
+  this computer. It starts with `~/Sites` if there is one, otherwise next to the
+  template as before. `--in <folder>` skips the question. A name that's already
+  taken is now caught right away instead of after all the questions.
 - `publish.log` records publishes that stop or fail too, with the step and
   the reason.
 - The launch check saves its last run (with words and images per page) for

@@ -82,7 +82,7 @@ function moduleFor(name) {
   if (!c) {
     console.warn(BASE_MODULES.includes(name)
       ? `[lodestar] unknown module "${name}"`
-      : `[lodestar] module "${name}" isn't registered — if it's a premium module, make sure lodestar-pro-modules is installed into modules/pro/ (see README)`)
+      : `[lodestar] module "${name}" isn't registered — if it's a premium module, make sure lodestar-pro-modules or lodestar-pro-themes is installed (see README)`)
   }
   return c
 }

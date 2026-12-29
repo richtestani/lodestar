@@ -10,9 +10,10 @@ Forge/Vultr staging, Bluehost production).
 ## Start a new site
 
 ```
-node setup.mjs                      # interactive — asks name, template, theme, nav, pages, contact
+node setup.mjs                      # interactive — asks folder, name, template, theme, nav, pages, contact
 node setup.mjs --yes                # non-interactive, all defaults (handy for a quick look)
 node setup.mjs --template service   # skip the template question (combines with --yes)
+node setup.mjs --in ~/Sites         # folder to create the site in, without asking
 ```
 
 ### Site templates
@@ -39,14 +40,18 @@ To add one, copy `templates/service.mjs`; its header comment documents the
 shape (`name`, `label`, `theme`, `navStyle`, `nav`, and a `build()` that
 returns `homeSections`, `pages`, `homePage` and `footerColumns`).
 
-It creates a **sibling folder** next to this template, writes `src/config/*`
+It creates a **new folder** for the site, writes `src/config/*`
 from your answers, sets the theme + matching Google Fonts, and prints next steps:
 
 ```
-cd ../your-site
+cd ~/Sites/your-site
 npm install
 npm run dev
 ```
+
+**Where sites go.** Setup asks which folder to create the site in and offers the
+one you used last time (saved in `~/.config/lodestar/setup.json`). The first
+time, that's `~/Sites` if you have one, otherwise the folder `lodestar/` is in.
 
 Keep this `lodestar/` folder as the master template; never deploy it directly.
 
@@ -365,9 +370,9 @@ with no matching file fails the build instead of quietly doing nothing.
 Per-site tweaks such as a brand accent go in `src/themes/overrides.css`, which
 layers on top of whichever theme is active and survives a switch.
 
-**Pro themes.** lodestar-pro-modules can install themes into
-`src/themes/pro/`. They're picked up automatically: set `theme` to the name,
-nothing else to wire. A theme in `src/themes/` wins over a pro one with the
+**Pro themes.** lodestar-pro-themes installs themes into
+`src/themes/pro-themes/`. They're picked up automatically: set `theme` to the
+name, nothing else to wire. A theme in `src/themes/` wins over a pro one with the
 same name.
 
 **Themes that restyle modules.** A `<name>.rules.css` next to a theme file is
@@ -439,6 +444,18 @@ actually uses. **Shuffle from Primary** builds a whole light or dark palette
 around your brand color: neutrals are tinted toward its hue, and text and
 accents are adjusted until they pass contrast. Lock any color to keep it
 through shuffles; ↶ steps back.
+
+#### Add-ons
+
+Installs and updates the premium packages, **Pro modules** and **Pro themes**,
+with one button each. It downloads the package from GitHub with this computer's
+own git sign-in (HTTPS first, then SSH), so private repos work if `git clone`
+does, and then runs the package's own `install.mjs`. It shows the installed
+version and whether GitHub has a newer one, and asks before replacing files you
+have edited. Commit the new files afterwards; they're part of the site.
+
+Installing is off in the LodeStar template itself, so a premium package can't
+end up in this repo by accident.
 
 #### SEO review
 
@@ -647,28 +664,27 @@ while prerendering.
 
 ## Premium add-ons
 
-Advanced modules and nav styles (parallax sections, the full mega-nav, and
-whatever gets added later) don't live in this repo — they ship separately
-from **`lodestar-pro-modules`**, and only exist in a project once you install
-that package into it. Nothing to flip on, nothing baked into every clone by
-default: the base scaffold stays exactly as lean as it looks above.
+Advanced modules, nav styles and themes don't live in this repo. They ship in
+two packages, and a project only has them once you install them there:
 
-**How it plugs in:** `modules/registry.js` and `App.vue` each check for an
-optional file (`modules/pro/registry.js`, `components/pro/MegaNav.vue`) via
-Vite's `import.meta.glob`. If lodestar-pro-modules hasn't been installed into
-a given project, those globs just resolve to nothing and everything behaves
-exactly like the base template — no error, no dead code path. Once you *do*
-install it, whatever it registers (a `parallax` module, the `mega` nav style)
-becomes usable immediately, same as any built-in module.
+- **`lodestar-pro-modules`**: parallax, charts, tour dates, podcast and more,
+  the full mega nav, and section motion.
+- **`lodestar-pro-themes`**: the lowlight, solara, vector and concourse themes,
+  with the modules built for them.
 
-**Installing it into a project:**
+**Installing:** run `npm run dev`, open `/__tools`, go to **Add-ons** and press
+**Install**. Or, from a clone of either package:
 ```
-git clone <lodestar-pro-modules repo url> /tmp/lodestar-pro
-cp -r /tmp/lodestar-pro/modules/pro     src/modules/pro
-cp -r /tmp/lodestar-pro/components/pro  src/components/pro
+node install.mjs /path/to/your-site
 ```
-Then reference `module: 'parallax'` in `homeSections`, or set `nav.style: 'mega'`
-— see the commented example in `site.config.js`'s `nav` block.
+Then use a module by name in `homeSections`, set `nav.style: 'mega'`, or set
+`theme` in `src/config/site.js`.
+
+**How it plugs in:** each package has its own folder, `pro/` or `pro-themes/`,
+under `src/modules/` and `src/themes/` or `src/components/`.
+`modules/registry.js`, `App.vue`, the theme lookup and the build look for those
+folders (`pro` or `pro-*`) and use what they find. With nothing installed,
+everything behaves exactly like the base template.
 
 If a page or nav config references a premium module/style that isn't
 installed, `npm run build` fails with a clear message rather than shipping a
@@ -1094,7 +1110,7 @@ src/
     index.js                assembles all of the above into `site`
   themes/                  base.css + _tokens.css + 4 themes + registry.js + overrides.css
   modules/                 swappable home sections + registry.js + manifest.js
-  modules/pro/              (not in this repo — created by installing lodestar-pro-modules)
+  modules/pro/, pro-themes/  (not in this repo — created by installing a premium package)
   components/              AppNav, AppFooter, ui/ContactForm
   views/                   HomeView, PageView, ContactView, ModuleView, CollectionView, CollectionItemView
   components/SectionRenderer.vue  renders a list of modules (home, module, and collection pages)

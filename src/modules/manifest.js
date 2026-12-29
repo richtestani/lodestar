@@ -4,10 +4,9 @@
 // the Vue app.
 //
 // Premium modules aren't listed here — they don't live in this repo.
-// A premium package (e.g. lodestar-pro-modules) installs into
-// modules/pro/ and ships its own modules/pro/manifest.js exporting
-// PRO_MODULES, which registry.js and prerender.mjs pick up
-// automatically if that file exists. See the README's "Premium
+// A premium package installs into its own folder (modules/pro/,
+// modules/pro-themes/) with a manifest.js exporting PRO_MODULES, which
+// prerender.mjs picks up automatically. See the README's "Premium
 // add-ons" section.
 // ============================================================
 

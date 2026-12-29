@@ -19,7 +19,7 @@ export const homePage = {
 // content for that section. Available modules: hero, features, stats,
 // gallery, testimonials, menu, pricing, team, faq, map, contact, cta.
 // Premium modules (e.g. parallax) become available automatically once
-// lodestar-pro-modules is installed into modules/pro/ — see README.
+// lodestar-pro-modules is installed: Add-ons in /__tools, or see README.
 export const homeSections = [
 
   { module: 'hero', props: {

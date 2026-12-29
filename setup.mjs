@@ -4,26 +4,29 @@
 //   node setup.mjs                      interactive
 //   node setup.mjs --yes                non-interactive (defaults + demo content)
 //   node setup.mjs --template service   start from a site template (see templates/)
+//   node setup.mjs --in ~/Sites         folder to create the site in
 //   (flags combine: --yes --template service)
-// Creates a sibling folder next to this template and writes ready-to-
-// edit src/config/* files, the chosen theme, and matching fonts.
+// Creates a new folder for the site and writes ready-to-edit
+// src/config/* files, the chosen theme, and matching fonts.
 // ============================================================
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import { THEMES as THEME_REGISTRY, DEFAULT_THEME } from './src/themes/registry.js'
 
 const TEMPLATE_DIR = path.dirname(fileURLToPath(import.meta.url))
 const AUTO = process.argv.includes('--yes')
-// --template <name> or --template=<name>
-const TEMPLATE_ARG = (() => {
-  const i = process.argv.findIndex(a => a === '--template' || a.startsWith('--template='))
+// --name <value> or --name=<value>
+function flag(name) {
+  const i = process.argv.findIndex(a => a === `--${name}` || a.startsWith(`--${name}=`))
   if (i < 0) return null
   const a = process.argv[i]
-  return (a.includes('=') ? a.split('=')[1] : process.argv[i + 1] || '').trim() || null
-})()
+  return (a.includes('=') ? a.slice(a.indexOf('=') + 1) : process.argv[i + 1] || '').trim() || null
+}
+const TEMPLATE_ARG = flag('template')
 const rl = AUTO ? null : createInterface({ input: stdin, output: stdout })
 
 // Colors only on a real terminal, and never when NO_COLOR is set
@@ -119,8 +122,36 @@ const LOGO_DISPLAYS = [
 // spaces, expands ~
 function cleanPath(p) {
   p = p.trim().replace(/^(['"])(.*)\1$/, '$2').replace(/\\ /g, ' ')
-  if (p.startsWith('~')) p = path.join(process.env.HOME || '', p.slice(1))
+  if (p.startsWith('~')) p = path.join(os.homedir(), p.slice(1))
   return path.resolve(p)
+}
+
+// ── Where new sites go ──────────────────────────────────────
+// The folder used last time (kept on this computer, not in the repo),
+// else ~/Sites if there is one, else next to this template.
+const PREFS = path.join(os.homedir(), '.config/lodestar/setup.json')
+const tilde = (p) => p === os.homedir() || p.startsWith(os.homedir() + path.sep) ? '~' + p.slice(os.homedir().length) : p
+const isDir = (p) => { try { return fs.statSync(p).isDirectory() } catch { return false } }
+function defaultSitesDir() {
+  try {
+    const { sitesDir } = JSON.parse(fs.readFileSync(PREFS, 'utf8'))
+    if (typeof sitesDir === 'string' && isDir(sitesDir)) return sitesDir
+  } catch { /* nothing saved yet */ }
+  const sites = path.join(os.homedir(), 'Sites')
+  return isDir(sites) ? sites : path.resolve(TEMPLATE_DIR, '..')
+}
+function rememberSitesDir(dir) {
+  try {
+    fs.mkdirSync(path.dirname(PREFS), { recursive: true })
+    fs.writeFileSync(PREFS, JSON.stringify({ sitesDir: dir }, null, 2) + '\n')
+  } catch { /* only a convenience */ }
+}
+// Why a folder can't be used, or null when it can
+function sitesDirProblem(dir) {
+  const rel = path.relative(TEMPLATE_DIR, dir)
+  if (!rel || (!rel.startsWith('..') && !path.isAbsolute(rel))) return `${tilde(dir)} is inside the LodeStar template. Sites need their own folder.`
+  if (fs.existsSync(dir) && !isDir(dir)) return `${tilde(dir)} is a file, not a folder.`
+  return null
 }
 
 // ── Site templates (templates/*.mjs) ────────────────────────
@@ -331,7 +362,23 @@ async function main() {
   if (AUTO) log(`  ${C.dim}--yes: using defaults for everything${C.r}`)
   log()
 
-  const projectName = (await ask('Project folder name', 'my-site')).replace(/[^a-z0-9-_]/gi, '-').toLowerCase()
+  // Folder and name first, so a clash shows before all the other questions
+  const IN_ARG = flag('in')
+  let sitesDir, projectName, dest
+  while (true) {
+    sitesDir = cleanPath(IN_ARG || await ask('Create the site in which folder?', tilde(defaultSitesDir())))
+    const problem = sitesDirProblem(sitesDir)
+    if (!problem) break
+    log(`${C.y}! ${problem}${C.r}`)
+    if (AUTO || IN_ARG) process.exit(1)
+  }
+  while (true) {
+    projectName = (await ask('Project folder name', 'my-site')).replace(/[^a-z0-9-_]/gi, '-').toLowerCase()
+    dest = path.join(sitesDir, projectName)
+    if (!fs.existsSync(dest)) break
+    log(`${C.y}! ${tilde(dest)} already exists — choose another name.${C.r}`)
+    if (AUTO) process.exit(1)
+  }
   const brandName   = await ask('Brand / business name', 'Acme Studio')
   const tagline     = await ask('Tagline', 'A short line about what you do.')
 
@@ -428,11 +475,9 @@ async function main() {
   const answers = { projectName, brandName, tagline, theme, navStyle, logoName, logoDisplay, about, contactPage, docs, blog, modules, email, phone, address, formspree, siteUrl }
 
   // Write everything
-  const dest = path.resolve(TEMPLATE_DIR, '..', projectName)
-  if (fs.existsSync(dest)) { log(`\n${C.y}! ${dest} already exists — choose another name.${C.r}`); rl?.close(); return }
-
   log(`\n${C.dim}Creating ${dest} …${C.r}`)
   copyTemplate(dest)
+  if (!AUTO) rememberSitesDir(sitesDir)
 
   // config/ — site.config.js itself is untouched (already the stable
   // one-line re-export, copied as-is by copyTemplate above)
@@ -560,7 +605,7 @@ async function main() {
   log(`\n${C.g}✓ Done.${C.r}\n`)
   log(`${C.b}${projectName}${C.r} created${tpl ? ` from the ${C.b}${tpl.name}${C.r} template` : ''} with the ${C.b}${theme}${C.r} theme, ${C.b}${navStyle}${C.r} nav, ${homeSections.length} home sections, ${pages.length} other page${pages.length === 1 ? '' : 's'}${docs ? ', a /docs section' : ''}${blog ? ', a blog' : ''}.\n`)
   log('Next:')
-  log(`  ${C.c}cd ../${projectName}${C.r}`)
+  log(`  ${C.c}cd ${/\s/.test(dest) ? `"${dest}"` : tilde(dest)}${C.r}`)
   log(`  ${C.c}npm install${C.r}`)
   log(`  ${C.c}npm run dev${C.r}\n`)
   log(`Then edit files in ${C.b}src/config/${C.r} to make it yours.`)

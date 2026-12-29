@@ -2,9 +2,10 @@
 // homeSections (and RowLayout column `modules`) to its component.
 // Add your own modules here.
 //
-// Premium modules aren't part of this repo — a premium package (e.g.
-// lodestar-pro-modules) installs into modules/pro/registry.js, and the
-// glob below picks it up automatically if that file exists. Nothing
+// Premium modules aren't part of this repo — a premium package installs
+// into its own folder (lodestar-pro-modules into modules/pro/,
+// lodestar-pro-themes into modules/pro-themes/) with a registry.js, and
+// the glob below picks up every one that exists. Nothing
 // to wire up by hand, and nothing breaks in projects that never
 // install it — import.meta.glob just returns no matches.
 //
@@ -64,8 +65,8 @@ const baseModuleRegistry = {
   routerView:   RouterView,
 }
 
-// Optional — resolves to {} if modules/pro/registry.js isn't installed.
-const proMatches = import.meta.glob('./pro/registry.js', { eager: true })
-const proModuleRegistry = Object.values(proMatches)[0]?.proModuleRegistry || {}
+// Optional — resolves to {} if no premium package is installed.
+const proMatches = import.meta.glob(['./pro/registry.js', './pro-*/registry.js'], { eager: true })
+const proModuleRegistry = Object.assign({}, ...Object.values(proMatches).map(m => m.proModuleRegistry))
 
 export const moduleRegistry = { ...baseModuleRegistry, ...proModuleRegistry }
