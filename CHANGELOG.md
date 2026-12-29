@@ -38,7 +38,17 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   the Overview, in `node_modules/.cache/lodestar-tools/`.
 - `/__tools` always opens on the Overview instead of the last tool used.
 
+### Removed
+- `vite-svg-loader`, which nothing in LodeStar used. SVG images work as before.
+  To import an SVG as a Vue component, install it in that site.
+
 ### Fixed
+- **`npm install` could fail on a browser LodeStar doesn't use.** Puppeteer also
+  downloaded `chrome-headless-shell`, and an interrupted download made every
+  later install stop. `.puppeteerrc.cjs` now skips it.
+- **`npm install` reported vulnerabilities** in build tools (none of them end
+  up on a published site). Puppeteer is now version 26, which needs Node 22.12
+  or newer.
 - **Pages could slide sideways on phones.** The closed menu waited just off
   the right edge, where iPhones can drag to it. It now stays on screen, clipped
   shut, and its links can't be tabbed to until it opens.

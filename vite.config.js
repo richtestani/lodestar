@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import svgLoader from 'vite-svg-loader'
 import { imagetools } from 'vite-imagetools'
 import lodestarTheme from './scripts/vite-plugin-theme.mjs'
 import lodestarToolbox from './scripts/toolbox/index.mjs'
@@ -27,7 +26,6 @@ export default defineConfig({
           })
         },
       }),
-	  svgLoader(),
 	  imagetools(), // build-time resizing for srcset() in composables/useAssets.js
 	  lodestarTheme(), // theme + fonts come from `theme` in src/config/site.js
 	  lodestarToolbox(), // dev only: toolbox at /__tools (theme editor, …); off: `tools = false` in src/config/site.js
