@@ -3,8 +3,8 @@
 // one place a site's look is chosen.
 //
 //   • `import 'virtual:lodestar-theme.css'` (in main.js) resolves to
-//     src/themes/<theme>.css, or src/themes/pro/<theme>.css for a theme
-//     installed by lodestar-pro-modules (see theme-files.mjs)
+//     src/themes/<theme>.css, or to the file in src/themes/pro-themes/ for
+//     a theme installed by lodestar-pro-themes (see theme-files.mjs)
 //   • the <!-- LODESTAR:FONTS --> block in index.html is rewritten with
 //     that theme's Google Fonts link (from src/themes/registry.js)
 //   • in dev, editing `theme` in site.js reloads the page with the new
@@ -49,7 +49,7 @@ export default function lodestarTheme() {
     if (typeof name !== 'string' || !name) {
       problem = `src/config/site.js must export a theme name, e.g. export const theme = 'north'. Available: ${available().join(', ')}`
     } else if (!isThemeName(name) || !themeFile(name)) {
-      problem = `theme "${name}" (src/config/site.js) has no src/themes/${name}.css (or src/themes/pro/${name}.css, from lodestar-pro-modules). Available: ${available().join(', ')}`
+      problem = `theme "${name}" (src/config/site.js) has no src/themes/${name}.css (if it's a pro theme, install lodestar-pro-themes). Available: ${available().join(', ')}`
     } else {
       problem = null
     }
