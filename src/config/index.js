@@ -29,6 +29,7 @@ import { page as contactPage } from './pages/contact.js'
 import { page as shopPage }    from './pages/shop.js'
 import { page as galleryPage } from './pages/gallery.js'
 import { page as blogPage }    from './pages/blog.js'
+import { page as docsPage }    from './pages/docs.js'
 
 // Sitewide module defaults (optional) — add an import + an entry here
 // only for a module that actually needs one. See modules/README.md.
@@ -39,7 +40,7 @@ export const moduleDefaults = {
 
 export const site = {
   brand, theme, contact, social, seo, notFound, nav, footer,
-  pages: [homePage, aboutPage, shopPage, galleryPage, blogPage, contactPage],
+  pages: [homePage, aboutPage, shopPage, galleryPage, blogPage, docsPage, contactPage],
   homeSections,
   motion,
 }

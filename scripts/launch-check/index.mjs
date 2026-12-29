@@ -61,7 +61,7 @@ export function staticRows({ root, site, env, blog }) {
   // ---- descriptions
   {
     const fallback = (site.seo?.defaultDescription || '').trim()
-    const missing = (site.pages || []).filter((p) => !p.seo?.description?.trim())
+    const missing = (site.pages || []).filter((p) => p.view !== 'docs' && !p.seo?.description?.trim())
       .map((p) => ({ text: `${p.name || p.slug || 'Home'}${fallback ? ' uses the site-wide default' : ' has none'}`, where: pageFile(p), route: p.slug ? '/' + p.slug : '/' }))
     for (const b of blog.published) if (!b.post.description?.trim()) missing.push({ text: `Post "${b.post.title}" has no description`, where: b.file, route: b.route })
     const noneAtAll = !fallback && missing.some((m) => !m.where.startsWith('src/content'))

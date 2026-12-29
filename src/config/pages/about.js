@@ -7,7 +7,7 @@
 // is the order of the nav's auto-derived links (unless config/nav.js
 // sets nav.links by hand).
 //
-// view: 'page' | 'contact' | 'rows' | 'collection' | 'blog'
+// view: 'page' | 'contact' | 'rows' | 'collection' | 'blog' | 'docs'
 //   'page'       → prose: { eyebrow, title, body: [...], cta, images, media }  (this file)
 //   'contact'    → a form page. No extra keys → the standard contact form.
 //                  Optional: eyebrow, title, intro, and form: { fields,

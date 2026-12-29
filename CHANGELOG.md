@@ -43,6 +43,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   To import an SVG as a Vue component, install it in that site.
 
 ### Fixed
+- **Docs weren't in the menu.** Setup now adds a docs page
+  (`config/pages/docs.js`, `view: 'docs'`), so the link shows in the menu and
+  footer and can be renamed or moved like any other page.
+- **`/docs` was a 404 on a published site.** The build now writes a page for it.
+- **Docs pages used the home page's title and canonical address**, which told
+  search engines to ignore them. Each has its own now, with an optional
+  `description:` in its frontmatter.
 - **`npm install` could fail on a browser LodeStar doesn't use.** Puppeteer also
   downloaded `chrome-headless-shell`, and an interrupted download made every
   later install stop. `.puppeteerrc.cjs` now skips it.

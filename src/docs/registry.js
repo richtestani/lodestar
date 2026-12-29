@@ -41,6 +41,7 @@ export const docsRegistry = Object.entries(rawFiles)
       slug,
       path: `/docs/${slug}`,
       title: data.title ?? slug,
+      description: data.description,
       order: data.order ?? 999,
       component: compiledFiles[path].default, // the compiled Vue component
     }
