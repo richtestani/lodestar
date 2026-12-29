@@ -14,8 +14,8 @@
 //   'blog'       → BlogView (index, e.g. /blog) + BlogPostView (one post,
 //                  e.g. /blog/:postSlug). Posts are .md files in
 //                  src/content/<folder>/ — see config/pages/blog.js.
-// Docs (/docs/*) are generated separately from src/docs/registry.js,
-// not from site.pages — see docRoutes below.
+//   'docs'       → only the menu entry (config/pages/docs.js). The /docs/*
+//                  routes come from src/docs/registry.js — see docRoutes below.
 // History mode needs the .htaccess (Apache) or Nginx try_files
 // rule from /deploy when you go live.
 // Also applies each page's title/meta/OG tags on navigation — see
@@ -57,6 +57,7 @@ const docRoutes = docsRegistry.map((doc) => ({
 
 const routes = []
 for (const page of site.pages) {
+  if (page.view === 'docs') continue // routed below, from the .md files
   const name = page.slug || 'home'
   if (page.view === 'collection') {
     routes.push({ path: '/' + page.slug, name, component: CollectionView, props: { page } })
@@ -143,6 +144,11 @@ router.afterEach(to => {
     return
   }
   const routeName = String(to.name || '')
+  const doc = docsRegistry.find(d => `doc-${d.slug}` === routeName)
+  if (doc) {
+    applySeo({ slug: doc.path.slice(1), name: doc.title, seo: { description: doc.description } })
+    return
+  }
   if (routeName.endsWith('-post')) {
     const blog = site.pages.find(p => (p.slug || 'home') === routeName.slice(0, -5) && p.view === 'blog')
     const post = blog && (blogPosts[folderFor(blog)] || []).find(p => p.slug === to.params.postSlug)

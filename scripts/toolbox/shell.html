@@ -46,6 +46,9 @@
   .badge:empty { display: none; }
   body.collapsed .badge { position: absolute; top: 2px; right: 4px; padding: 2px 4px; font-size: 9.5px; }
   .tool:focus-visible, .collapse:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+  .view { padding: 8px; border-bottom: 1px solid var(--ui-line); }
+  a.tool { color: inherit; text-decoration: none; }
+  a.tool .ext { width: 13px; height: 13px; margin-left: auto; color: var(--ui-muted); }
   .foot { border-top: 1px solid var(--ui-line); padding: 8px; display: flex; align-items: center; gap: 6px; }
   .foot span { flex: 1; font-size: 11px; color: var(--ui-muted); padding-left: 6px; white-space: nowrap; overflow: hidden; }
   .collapse { border: 0; background: none; border-radius: 6px; width: 32px; height: 28px; color: var(--ui-muted); display: grid; place-items: center; flex: none; }
@@ -53,7 +56,7 @@
   .collapse svg { width: 16px; height: 16px; transition: transform 0.15s; }
 
   body.collapsed .brand { padding-inline: 15px; }
-  body.collapsed .brand div, body.collapsed .tool span, body.collapsed .foot span { display: none; }
+  body.collapsed .brand div, body.collapsed .tool span, body.collapsed .foot span, body.collapsed .ext { display: none; }
   body.collapsed .tool { justify-content: center; padding-inline: 0; }
   body.collapsed .foot { justify-content: center; }
   body.collapsed .collapse svg { transform: rotate(180deg); }
@@ -67,6 +70,8 @@
     nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--ui-line); }
     .brand { border-bottom: 0; min-height: 0; padding: 8px 12px; }
     .brand div, .foot { display: none; }
+    .view { border-bottom: 0; padding: 6px 0; }
+    .view .ext { display: none; }
     ul { display: flex; padding: 6px; overflow-x: auto; }
   }
 </style>
@@ -77,6 +82,13 @@
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.1 7.4 7.4 3.1-7.4 3.1L12 22.5l-2.1-7.4L2.5 12l7.4-3.1z"/></svg>
     <div><b>LodeStar tools</b><small id="site"></small></div>
+  </div>
+  <div class="view">
+    <a class="tool" href="/" target="_blank" rel="noopener" title="Open the site you're working on in a new tab">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7s1-5 3.2-7z"/></svg>
+      <span>View site</span>
+      <svg class="ext" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h6v6M12 4l-7.5 7.5"/></svg>
+    </a>
   </div>
   <ul id="list"></ul>
   <div class="foot">

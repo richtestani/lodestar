@@ -128,11 +128,11 @@ function drawHeader() {
   $('name').textContent = S.site.name || 'Overview'
   if (S.site.name) document.title = `Overview · ${S.site.name}`
   const v = S.lodestar.version
-  $('sub').replaceChildren(
+  $('sub').replaceChildren(...[
     h('span', { class: `pill${v ? '' : ' warn'}`, title: v ? 'The LodeStar release this site was made from ("lodestar" in package.json)' : 'Made before LodeStar recorded versions (0.6.0)' }, v ? `LodeStar ${v}` : 'LodeStar: unknown version'),
     S.lodestar.template ? h('span', { class: 'pill' }, 'Template repo') : S.site.version ? h('span', {}, `Site version ${S.site.version}`) : null,
     S.git.repo ? h('span', {}, `on ${S.git.branch}`) : null,
-  )
+  ].filter(Boolean))
 }
 
 // ---------- publishing ----------

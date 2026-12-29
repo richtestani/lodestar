@@ -445,7 +445,7 @@ async function main() {
     log(`  listing every doc and an "on this page" contents list; /docs opens the first`)
     log("  one (order them with `order:` in each file's frontmatter). Good for manuals,")
     log(`  help centers and policies; most business sites don't need it. If you skip it,`)
-    log(`  /docs won't exist, and you can add it later by dropping a .md file in that folder.${C.r}`)
+    log(`  /docs won't exist, and you can add it later (see the site's README).${C.r}`)
   }
   const docs        = await askYN('Include a documentation section?', false)
 
@@ -499,6 +499,7 @@ async function main() {
     const at = contactPage ? pages.findIndex(p => p.slug === 'contact') : pages.length
     pages.splice(at < 0 ? pages.length : at, 0, { slug: 'blog', name: 'Blog', view: 'blog', file: tplBlog })
   }
+  if (docs) pages.push({ slug: 'docs', name: 'Docs', view: 'docs', file: fs.readFileSync(path.join(TEMPLATE_DIR, 'src/config/pages/docs.js'), 'utf8') })
   if (contactPage) pages.push({ slug:'contact', name:'Contact', view:'contact' })
 
   const cfgDir = path.join(dest, 'src/config')
@@ -586,8 +587,9 @@ async function main() {
     (docs
       ? `Docs live in **src/content/docs/**: each .md file is a page at /docs/<file-name> ` +
         `(\`title:\` and \`order:\` in its frontmatter). Replace the placeholders with real ones.\n\n`
-      : `To add a docs section later, put a Markdown file in **src/content/docs/**; ` +
-        `it becomes /docs/<file-name> and /docs appears automatically.\n\n`) +
+      : `To add a docs section later, put a Markdown file in **src/content/docs/** (it becomes ` +
+        `/docs/<file-name>). For the menu link, add **src/config/pages/docs.js** with ` +
+        `\`export const page = { slug: 'docs', name: 'Docs', view: 'docs' }\` and register it in **src/config/index.js**.\n\n`) +
     (blog
       ? `Blog posts live in **src/content/blog/**: each .md file is a post at /blog/<file-name> ` +
         `(\`title:\`, \`date:\` and \`description:\` in its frontmatter). \`draft: true\` or a future ` +

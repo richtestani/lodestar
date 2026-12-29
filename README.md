@@ -297,12 +297,18 @@ A documentation section for manuals, help centers or policies. Each Markdown
 file in `src/content/docs/` becomes a page at `/docs/<file-name>`
 (`getting-started.md` → `/docs/getting-started`), rendered with a sidebar of all
 docs and an "on this page" list built from its `##`/`###` headings. `/docs`
-redirects to the first doc. Set `title:` and `order:` in each file's frontmatter.
+redirects to the first doc. Set `title:`, `order:` and `description:` (for search
+results) in each file's frontmatter.
+
+The menu link comes from `src/config/pages/docs.js` (`view: 'docs'`). Change its
+`name` to relabel it, its position in `config/index.js` to move it, or set
+`showInNav: false` to hide it.
 
 Setup asks whether a site needs docs. If not, it removes the placeholder docs,
 and with no `.md` files in that folder the router doesn't register `/docs` at
 all, so the URL behaves like any other unknown path. To add docs later, drop a
-`.md` file in `src/content/docs/`. Docs pages are prerendered and listed in the
+`.md` file in `src/content/docs/`, and add `pages/docs.js` for the menu link. Docs
+pages are prerendered and listed in the
 sitemap like every other page.
 
 ## Blog (optional)
@@ -386,6 +392,7 @@ selector as is.
 With `npm run dev` running, open **`/__tools`** (the address is printed under
 Vite's `Local:` line). It's one page with a sidebar of tools; each tool keeps
 its state while you switch between them, and the sidebar collapses to icons.
+**View site** at the top opens the site you're working on in a new tab.
 The old `/__theme` address redirects to the Theme tool.
 
 The toolbox exists only under `npm run dev`. It isn't part of `vite build` or

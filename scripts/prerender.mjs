@@ -342,6 +342,15 @@ async function validateModules(site, baseManifest) {
   }
 
   for (const p of site.pages || []) {
+    if (p.view !== 'docs') continue
+    if (p.slug !== 'docs') errors.push(`the docs page's slug is "${p.slug}" — it has to be "docs" (change \`name\` for the menu label)`)
+    const dir = path.join(ROOT, 'src/content/docs')
+    if (!fs.existsSync(dir) || !fs.readdirSync(dir).some((f) => f.endsWith('.md'))) {
+      errors.push(`there's a docs page in config/index.js but no .md files in src/content/docs/ — add one, or remove the page`)
+    }
+  }
+
+  for (const p of site.pages || []) {
     if (p.view !== 'collection') continue
     const items = p.items || []
     if (!items.length) errors.push(`collection "${p.slug}" has no items — it'll build fine, but /${p.slug} will be an empty listing`)
@@ -412,6 +421,7 @@ async function main() {
   // concrete URLs, not a pattern.
   const rawRoutes = []
   for (const p of site.pages) {
+    if (p.view === 'docs') continue // added below, from the .md files
     rawRoutes.push(p.slug ? '/' + p.slug : '/')
     if (p.view === 'collection') for (const item of p.items || []) if (item.slug) rawRoutes.push(`/${p.slug}/${item.slug}`)
   }
@@ -419,9 +429,8 @@ async function main() {
   // src/docs/registry.js uses; that file needs Vite's import.meta.glob,
   // so read the folder directly here)
   const docsDir = path.join(ROOT, 'src/content/docs')
-  if (fs.existsSync(docsDir)) {
-    for (const f of fs.readdirSync(docsDir).sort()) if (f.endsWith('.md')) rawRoutes.push(`/docs/${f.slice(0, -3)}`)
-  }
+  const docFiles = fs.existsSync(docsDir) ? fs.readdirSync(docsDir).filter(f => f.endsWith('.md')).sort() : []
+  for (const f of docFiles) rawRoutes.push(`/docs/${f.slice(0, -3)}`)
   // Blogs: one page per published post in src/content/<folder>/. Drafts and
   // future-dated posts were left out of the bundle by vite-plugin-blog.mjs,
   // and the same rules (src/blog/core.js) leave them out here.
@@ -442,6 +451,9 @@ async function main() {
 
   await validateModules(site, manifest)
   writeSeoFiles(routes)
+  // /docs shows the first doc. It needs a file of its own, or a server
+  // answers 404, but it isn't a separate page, so it's not in the sitemap.
+  if (docFiles.length) routes.push('/docs')
   writeFeeds(blogs, site)
 
   // Fallback 404.html: a copy of the plain app shell, written before any
