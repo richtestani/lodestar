@@ -12,6 +12,9 @@ import { computed } from 'vue'
 import AppNav    from '@/components/AppNav.vue'
 import AppFooter from '@/components/AppFooter.vue'
 import { site } from '@/site.config.js'
+import { useHeroLogo } from '@/composables/useHeroLogo.js'
+
+useHeroLogo() // nav.logo.hideOverHero
 
 // Optional — resolves to nothing if components/pro/MegaNav.vue isn't
 // installed. If nav.style is 'mega' but the premium package isn't
@@ -36,6 +39,12 @@ const navComponent = computed(() => (site.nav.style === 'mega' && ProMegaNav) ? 
 @import './themes/overrides.css' layer(theme);
 @import './themes/base.css' layer(base);
 @import './themes/custom.css';   /* unlayered: always wins */
+
+/* nav.logo.hideOverHero — see composables/useHeroLogo.js. !important because
+   a theme's own rules may also hide or show the logo. */
+[data-nav-logo] #main-nav .nav-logo { transition: opacity 0.35s, visibility 0.35s, padding 0.25s ease, margin 0.25s ease, box-shadow 0.25s ease; }
+[data-nav-logo='hide'] #main-nav .nav-logo { opacity: 0 !important; visibility: hidden !important; }
+[data-nav-logo='show'] #main-nav .nav-logo { opacity: 1 !important; visibility: visible !important; }
 
 .lodestar-dev-notice {
   position: fixed; top: 0; left: 0; right: 0; z-index: 9999;

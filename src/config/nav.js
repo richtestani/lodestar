@@ -8,7 +8,7 @@ export const nav = {
   sticky: true,
 
   // Logo layout — only used when brand.logoImage (config/site.js) is set;
-  // a text logo always sits inline. Delete the block for the defaults.
+  // a text logo always sits inline (hideOverHero works for both). Delete the block for the defaults.
   logo: {
     display: 'inline',        // 'inline'   fits inside the bar
                               // 'overhang' larger, hangs past the bar's bottom edge
@@ -18,6 +18,9 @@ export const nav = {
     // mobileHeight: 62,      // px at phone width. Default: about 2/3 of height
     // withText:     true,    // show brand.logoText beside the image (icon mark + name)
     // shrinkOnScroll: false, // overhang/tab tuck into the bar once you scroll (sticky only); default true
+    // hideOverHero: true,    // home page: hide the logo until you scroll past the first section, for a
+                              //            hero that already shows it large (sticky only). false keeps it
+                              //            always visible, even in a theme that hides it (vector)
   },
 
   // Optional button after the links — e.g. a "Get started" call to action.

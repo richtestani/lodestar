@@ -8,6 +8,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **`nav.logo.hideOverHero`**: hide the nav's logo on the home page until you
+  scroll past the hero, for heroes that already show it large. Works in every
+  theme and nav style; `false` keeps the logo visible in a theme that hides it.
 - **View site** at the top of the toolbox sidebar opens the site in a new tab.
 - **Add-ons** in the toolbox: install or update Pro modules and Pro themes with
   a button. It downloads from GitHub with your own git sign-in, shows whether
