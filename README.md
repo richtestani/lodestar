@@ -718,6 +718,14 @@ sticky nav. Every layout works with every nav style; with `centered`, a tall
 overhang or tab covers the middle of the hero's top edge, so lower `height` or
 leave room there.
 
+**Hiding it over the hero.** If the home page's hero already shows the logo or
+the name large, set `hideOverHero: true` and the one in the nav stays hidden
+until you scroll past the first section. It fades in there, and other pages
+always show it. It works with an image or a text logo, in every nav style and
+theme, and needs a sticky nav. `hideOverHero: false` does the opposite: the logo
+always shows, even in a theme that hides it by itself (vector, over a
+`lightGrid` hero with a logo).
+
 **Footer.** The footer sits on a dark panel, so it uses
 `brand.logoImageOnDark` (a light version of the logo) when you set one.
 Otherwise it shows `brand.logoImage` on a light backing plate so a dark logo
