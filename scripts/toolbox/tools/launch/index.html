@@ -121,8 +121,8 @@ async function run() {
   try {
     $('sub').textContent = 'Reading config…'
     const { rows, pages } = await runLaunchCheck({
-      onStatic: (S) => render([...S.rows, ...['placeholders', 'alt-text', 'links'].map((id) =>
-        row(id, { placeholders: 'Placeholder images', 'alt-text': 'Image alt text', links: 'Internal links' }[id], 'wait', 'Visiting pages…'))]),
+      onStatic: (S) => render([...S.rows, ...['placeholders', 'missing-images', 'alt-text', 'links'].map((id) =>
+        row(id, { placeholders: 'Placeholder images', 'missing-images': 'Missing images', 'alt-text': 'Image alt text', links: 'Internal links' }[id], 'wait', 'Visiting pages…'))]),
       onProgress: (i, n, path) => {
         $('progress').hidden = false
         $('sub').textContent = `Checking pages ${i + 1} of ${n}: ${path}`

@@ -8,6 +8,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **Launch check finds missing images**: an image file a page uses that isn't on
+  the site, including `srcset`, video posters and inline backgrounds. It fails
+  the check, so `npm run publish` asks before uploading. Before, a wrong file
+  name went live as a broken image.
 - **`timeline` module.** `basic` or `journey` (a year that rolls as you scroll,
   or a dial you drag through time), vertical or horizontal, contained or
   full-bleed. See README → Timeline; the template shows all eight at `/timeline`.
