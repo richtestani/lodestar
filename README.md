@@ -551,7 +551,7 @@ Drop-in home sections in `src/modules/`, wired up in `registry.js`:
 `hero` · `features` · `stats` · `testimonials` · `gallery` · `menu` ·
 `pricing` · `team` · `faq` · `map` · `contact` · `cta` ·
 `collectionGrid` · `itemHero` · `itemDetail` (see Pages → collection) ·
-`media` (video, audio and PDFs; see Media)
+`media` (video, audio and PDFs; see Media) · `timeline` (see Timeline)
 
 Add your own: build a `*.vue` that reads props, register it in `registry.js`,
 reference it in `homeSections`.
@@ -560,7 +560,7 @@ Want a module's settings to default the same way everywhere unless a specific
 instance overrides them? See `src/config/modules/README.md` — optional,
 most modules don't need it.
 
-Three modules ship with layout **variants**, set per-instance via a `variant`
+Four modules ship with layout **variants**, set per-instance via a `variant`
 prop in the section's `props`:
 
 - **hero** — `center` (default) · `split` · `minimal` · `overlay` · `panel` · `stacked`
@@ -594,6 +594,9 @@ prop in the section's `props`:
   `captions: true`), and `filter: true` adds category chips built from
   `category`. Also `intro` and `surface: false` (no tinted band).
 
+- **timeline** — `basic` (default) · `journey`, each vertical or horizontal; see
+  Timeline below.
+
 **Video in the gallery.** A gallery's `images` list can mix in videos:
 self-hosted, YouTube or Vimeo, in the same shape as Media items. Tiles get
 a play badge and the video plays in the lightbox. See Media → Video in the
@@ -609,6 +612,48 @@ only; the pro mega nav doesn't read it.
 
 **Flush rows.** On a `rows` page, `flush: true` on a row removes the gap below
 it, so full-width section modules stack edge to edge like on the home page.
+
+### Timeline
+
+A company history, a process, a roadmap. Three settings combine into eight
+layouts:
+
+```js
+{ module: 'timeline', props: {
+    variant:   'journey',     // basic | journey
+    direction: 'horizontal',  // vertical | horizontal
+    width:     'full-bleed',  // contained | full-bleed
+    eyebrow: 'Our story', title: 'Twelve years at the bench',
+    items: [
+      { date: '2014', title: 'A borrowed bench', text: 'It began with…', image: 'bench.jpg', alt: 'The first bench' },
+      { date: 'Spring 2017', title: 'The first shop', cta: { label: 'Visit us', to: '/contact' } },
+      { date: 'Today', title: 'Still small' },
+    ],
+}}
+```
+
+| | `vertical` | `horizontal` |
+|---|---|---|
+| **`basic`** | A line fills in as you scroll. Contained: cards either side of it. Full-bleed: edge-to-edge rows, picture opposite copy. | Cards along a line: swipe, drag, arrows or click. Full-bleed runs off the edge of the screen. |
+| **`journey`** | A big year stays put and rolls through the years as you scroll. Contained: a clickable index beside the story. Full-bleed: each picture fills the screen. | A dial you drag through time, spaced by the real years between stops. Contained: a panel. Full-bleed: the picture fills the band. |
+
+`vertical` is the safer pick for more than about eight items or long text.
+The defaults are `basic`, `vertical` and `contained`.
+
+- **Items** take `date`, `title`, `text`, `image`, `alt`, `focus` (what to keep
+  when the image is cropped, e.g. `'top'`) and `cta`. All optional; `title` and
+  `text` accept the usual markdown. An item with no image keeps the previous
+  one on screen in the picture-backed journeys.
+- **Dates** can be anything. When every item has a year (`'2014'`, `'Spring
+  2017'`, `'1960s'`, or `'Today'` for this year) and they run in order, oldest
+  or newest first, journeys count through the years. Otherwise (`'Phase 1'`)
+  they show each date as written. Give an item `year: 2014` to place it when
+  its `date` has no year in it.
+- `scale: 'even'` spaces the dial's stops equally instead of by time.
+- `tone: 'dark'` puts the section on the dark panel; `surface: true` tints it.
+- With reduced motion on, changes jump instead of gliding.
+
+`src/config/pages/timeline.js` shows all eight layouts at `/timeline`.
 
 ### Pagination
 

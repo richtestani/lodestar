@@ -8,6 +8,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **`timeline` module.** `basic` or `journey` (a year that rolls as you scroll,
+  or a dial you drag through time), vertical or horizontal, contained or
+  full-bleed. See README → Timeline; the template shows all eight at `/timeline`.
 - **`nav.logo.hideOverHero`**: hide the nav's logo on the home page until you
   scroll past the hero, for heroes that already show it large. Works in every
   theme and nav style; `false` keeps the logo visible in a theme that hides it.

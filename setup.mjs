@@ -171,7 +171,7 @@ async function loadTemplates() {
 }
 
 const NAV_STYLES = ['classic — logo left, links right', 'centered — logo centered', 'minimal — drawer menu always']
-const ALL_MODULES = ['hero','features','stats','testimonials','gallery','menu','pricing','team','faq','map','contact','cta']
+const ALL_MODULES = ['hero','features','stats','testimonials','gallery','menu','pricing','team','timeline','faq','map','contact','cta']
 
 // ── Color helpers (for optional accent override) ────────────
 function darken(hex, amt = 0.14) {
@@ -246,6 +246,11 @@ function starters(brand) {
       {name:'Team', price:'$79', period:'mo', features:['Everything in Pro','Feature six','Priority support'], cta:{label:'Choose',to:'/contact'}},
     ]},
     team: { eyebrow:'Our team', title:'The people behind it', members:[1,2,3].map(i => ({ name:'Full Name', role:'Role / Title', image:`ph-avatar-0${i}.webp`, bio:'One line about this person.' })) },
+    timeline: { variant:'basic', direction:'vertical', width:'contained', eyebrow:'Our story', title:'How we got here', items:[
+      {date:'2015', title:'Where it started', text:'The moment or idea that got you going.'},
+      {date:'2019', title:'A turning point', text:'A first hire, a new location, a big project.'},
+      {date:'Today', title:'Where you are now', text:'What you do best, and who you do it for.'},
+    ]},
     faq: { eyebrow:'Good to know', title:'Frequently asked', items:[
       {q:'A common question?', a:'A clear, friendly answer in your own voice.'},
       {q:'Another one?', a:'Keep answers short; link out for detail when needed.'},

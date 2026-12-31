@@ -17,7 +17,7 @@ export const homePage = {
 
 // Reorder, remove, or duplicate freely. Each entry's `props` is the
 // content for that section. Available modules: hero, features, stats,
-// gallery, testimonials, menu, pricing, team, faq, map, contact, cta.
+// gallery, testimonials, menu, pricing, team, timeline, faq, map, contact, cta.
 // Premium modules (e.g. parallax) become available automatically once
 // lodestar-pro-modules is installed: Add-ons in /__tools, or see README.
 export const homeSections = [
