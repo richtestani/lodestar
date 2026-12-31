@@ -13,7 +13,7 @@
 export const BASE_MODULES = [
   'hero', 'features', 'stats', 'testimonials', 'gallery',
   'menu', 'pricing', 'team', 'faq', 'map', 'contact', 'cta',
-  'collectionGrid', 'itemHero', 'itemDetail', 'content', 'media', 'strip'
+  'collectionGrid', 'itemHero', 'itemDetail', 'content', 'media', 'strip', 'timeline'
 ]
 
 export const BASE_NAV_STYLES = ['classic', 'centered', 'minimal']

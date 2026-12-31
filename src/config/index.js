@@ -28,6 +28,7 @@ import { page as aboutPage }   from './pages/about.js'
 import { page as contactPage } from './pages/contact.js'
 import { page as shopPage }    from './pages/shop.js'
 import { page as galleryPage } from './pages/gallery.js'
+import { page as timelinePage } from './pages/timeline.js'
 import { page as blogPage }    from './pages/blog.js'
 import { page as docsPage }    from './pages/docs.js'
 
@@ -40,7 +41,7 @@ export const moduleDefaults = {
 
 export const site = {
   brand, theme, contact, social, seo, notFound, nav, footer,
-  pages: [homePage, aboutPage, shopPage, galleryPage, blogPage, docsPage, contactPage],
+  pages: [homePage, aboutPage, shopPage, galleryPage, timelinePage, blogPage, docsPage, contactPage],
   homeSections,
   motion,
 }
