@@ -8,7 +8,9 @@
 //   await ctx.config.setInItem(['tourDates', 'shows'], src, 'status', 'sold-out')
 //   await ctx.config.set(['podcast', 'publish', 'limit'], 50)
 //
-// A path starts at a module's name in `moduleDefaults` (src/config/index.js).
+// A path starts at a module's name in `moduleDefaults` (src/config/index.js),
+// or at a page: ctx.config.onPage('shop', 'items') is the path to the items of
+// the page with that slug.
 // The value is followed to the file it's really written in, through imports,
 // constants and `...spread`, and only that piece of text changes: comments,
 // order and formatting elsewhere stay as they were.
@@ -162,7 +164,25 @@ export function configEditor(ctx) {
   const rel = (file) => path.relative(ctx.root, file).split(path.sep).join('/')
   const index = () => parse(path.join(ctx.root, INDEX))
 
+  // the page with this slug in site.pages, then `rest` inside it
+  function locateOnPage(slug, rest) {
+    const mod = index()
+    const site = exported(mod, 'site')
+    const pages = site && walk(mod, site, ['pages'], { name: 'site', keys: ['pages'] })
+    if (!pages?.found || pages.node.type !== 'ArrayExpression') return null
+    for (const [i, el] of pages.node.elements.entries()) {
+      if (!el || el.type === 'SpreadElement') return null // positions after it aren't known
+      const root = (keys) => ({ name: pages.root.name, keys: [...pages.root.keys, i, ...keys] })
+      const at = walk(pages.mod, el, ['slug'], root(['slug']))
+      if (at?.found && at.node.type === 'Literal' && at.node.value === slug) return walk(pages.mod, el, rest, root(rest))
+    }
+    return null
+  }
+
+  const label = ([first, ...rest]) => (first?.page != null ? [`the /${first.page} page's`, rest.join('.')].join(' ') : [first, ...rest].join('.'))
+
   function locate(keys) {
+    if (keys[0]?.page != null) return locateOnPage(keys[0].page, keys.slice(1))
     const mod = index()
     const node = exported(mod, 'moduleDefaults')
     return node && walk(mod, node, keys, { name: 'moduleDefaults', keys })
@@ -170,9 +190,9 @@ export function configEditor(ctx) {
 
   function list(keys) {
     const at = locate(keys)
-    if (!at?.found) throw fail(404, `No ${keys.join('.')} list in src/config/modules/${keys[0]}.js.`)
+    if (!at?.found) throw fail(404, keys[0]?.page != null ? `Couldn't find ${label(keys)} list in src/config/.` : `No ${label(keys)} list in src/config/modules/${keys[0]}.js.`)
     if (at.node.type !== 'ArrayExpression' || at.node.elements.some((e) => !e || e.type === 'SpreadElement')) {
-      throw fail(422, `${keys.join('.')} in ${rel(at.mod.file)} is put together by code, so it has to be edited by hand.`)
+      throw fail(422, `${label(keys)} in ${rel(at.mod.file)} is put together by code, so it has to be edited by hand.`)
     }
     return at
   }
@@ -247,6 +267,9 @@ export function configEditor(ctx) {
   }
 
   return {
+    // the path to something on a page, for the functions below
+    onPage: (slug, ...keys) => [{ page: slug }, ...keys],
+
     // the module's settings as the site sees them
     async get(name) {
       const { moduleDefaults = {} } = await ctx.server.ssrLoadModule('/src/site.config.js')
@@ -338,7 +361,7 @@ export function configEditor(ctx) {
 
   async function put(keys, value) {
     const at = locate(keys)
-    if (!at) throw fail(422, `${keys.join('.')} is put together by code, so it has to be edited by hand.`)
+    if (!at) throw fail(422, `${label(keys)} is put together by code, so it has to be edited by hand.`)
     const { code } = at.mod
     let next
     if (at.found) {
