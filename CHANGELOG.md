@@ -7,6 +7,15 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [0.8.1] — 2027-01-01
+
+### Fixed
+- **Launch check called the podcast feed a broken link.** The feed is made after
+  the check runs. It's still reported when `package.json` doesn't make it.
+- 0.8.0 was tagged without its version number, so sites updated to it say 0.7.1.
+
+## [0.8.0] — 2027-01-01
+
 ### Added
 - **Packages can bring their own toolbox tabs.** A tab can show only on sites
   that use its module. The Podcast and Tour dates tabs in lodestar-pro-modules

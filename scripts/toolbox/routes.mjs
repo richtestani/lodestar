@@ -7,9 +7,10 @@
 // ============================================================
 import fs from 'node:fs'
 import path from 'node:path'
+import { servedLater } from '../launch-check/index.mjs'
 
 export async function siteRoutes(ctx) {
-  const { site } = await ctx.server.ssrLoadModule('/src/site.config.js')
+  const { site, moduleDefaults } = await ctx.server.ssrLoadModule('/src/site.config.js')
   const routes = []
   const add = (p, title, hidden = '') => { if (!routes.some((r) => r.path === p)) routes.push({ path: p, title, hidden }) }
   for (const p of site.pages || []) {
@@ -38,6 +39,6 @@ export async function siteRoutes(ctx) {
     for (const f of fs.readdirSync(docsDir).sort()) if (f.endsWith('.md')) add(`/docs/${f.slice(0, -3)}`, `Docs › ${f.slice(0, -3)}`)
   }
   // files the build writes that don't exist in dev
-  const generated = ['/robots.txt', '/sitemap.xml', '/404.html', ...blogPages.map((p) => `/${p.slug}/feed.xml`)]
+  const generated = ['/robots.txt', '/sitemap.xml', '/404.html', ...blogPages.map((p) => `/${p.slug}/feed.xml`), ...servedLater(ctx.root, moduleDefaults)]
   return { site, core, routes, generated }
 }
