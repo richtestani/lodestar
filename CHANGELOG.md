@@ -12,6 +12,8 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   adds Vite plugins, and `src/modules/pro*/nav.js` adds components to the nav
   bar. The shop in lodestar-pro-modules uses both, to sign cart buttons and to
   show the cart link. See README → Premium add-ons.
+- **A tool can change what's on a page**, such as a collection's items, and not
+  only a module's settings. The Shop tab in lodestar-pro-modules uses it.
 
 ## [0.8.1] — 2027-01-01
 

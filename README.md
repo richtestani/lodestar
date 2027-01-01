@@ -475,7 +475,8 @@ or sets a value in a module's sitewide defaults. It follows imports and
 `...spread` to the file the value is written in and changes only that text. The
 new file is loaded and compared before it's saved, and a list put together by
 code is refused. `undoItem` only takes back what `addItem` added, until it's in
-a commit.
+a commit. For something on a page, such as a collection's items, start the path
+with `ctx.config.onPage('shop', 'items')`.
 
 #### Overview
 
