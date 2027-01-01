@@ -6,7 +6,7 @@
 //   (runs at the end of `npm run build`)
 //
 // One pass/warn/fail row per item: site URL, search-engine setting,
-// placeholder images, SEO descriptions, alt text, broken internal links,
+// placeholder images, missing images, SEO descriptions, alt text, broken internal links,
 // contact form endpoint, sample blog posts, sample contact details and
 // color contrast. The page checks read the prerendered HTML in public/.
 // The same checks run live in the dev toolbox (/__tools → Launch check).

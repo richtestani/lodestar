@@ -57,9 +57,56 @@ Keep this `lodestar/` folder as the master template; never deploy it directly.
 
 **Versions.** Each new site records the LodeStar release it was made from as
 `"lodestar"` in its `package.json` (from 0.6.0 on; the site's own `version`
-starts at 0.1.0). The toolbox overview shows it, and future updates will
-start from it. Sites made before 0.6.0 show as an unknown version.
-Releases are tagged (`v0.6.0`) and listed in `CHANGELOG.md`.
+starts at 0.1.0), and from 0.7.0 on the exact commit as `"lodestarCommit"`.
+The toolbox overview shows the version, and updates start from it. Sites made
+before 0.6.0 show as an unknown version. Releases are tagged (`v0.7.0`) and
+listed in `CHANGELOG.md`.
+
+## Update a site
+
+Brings a site made with LodeStar 0.6.0 or newer up to the latest release:
+
+```
+npm run update -- --check            # see what would change
+npm run update                       # update this site
+npm run update -- ~/Sites/your-site  # from the LodeStar folder
+```
+
+Sites on 0.6.0 don't have the command yet, so do their first update from the
+LodeStar folder. Commit the site's work first: the update is one commit of its
+own, so `git revert` undoes it.
+
+It lists the changes and asks before making any. Then it installs packages and
+builds the site, and commits only if the build works. If not, it offers to put
+everything back.
+
+**Never touched:** `src/config/`, `src/content/`, `src/assets/`,
+`src/themes/custom.css`, `src/themes/overrides.css`, `.env*`, the site's
+`README.md`, and anything you added yourself. Pro modules and themes update
+from Add-ons in `/__tools`.
+
+**Everything else is LodeStar's.** If you edited one of those files, the update
+warns you and keeps your work:
+
+| Who changed the file | What happens |
+|---|---|
+| Only LodeStar | Updated |
+| Only you | Your file stays |
+| Both, in different places | Both changes are combined |
+| Both, on the same lines | You pick one; both copies are saved in `lodestar-update/` |
+
+Keeping yours means going without LodeStar's changes to that file until you
+copy them over. To avoid that, restyle in `custom.css` rather than editing a
+module or theme.
+
+`package.json` keeps the scripts and packages you added. Updates only ever go to
+tagged releases, never to unfinished work on `main`.
+
+**Releasing LodeStar:** set `version` and `lodestar` in `package.json`, date the
+`CHANGELOG.md` entry, merge, then tag that commit (`git tag v0.7.0 && git push
+origin v0.7.0`). Sites can't see a release until it's tagged. A
+`### For existing sites` list in the changelog entry is shown to everyone
+updating past it.
 
 ## Config: `src/config/`
 
@@ -517,6 +564,7 @@ One pass/warn/fail row for each thing to sort out before a site goes live:
 | Site URL | `VITE_SITE_URL` in `.env.production` is empty, still example.com, or not https |
 | Search engines | production's `VITE_ROBOTS` says `noindex` |
 | Placeholder images | any page still shows a bundled `ph-…` image, or a photo from a placeholder service (picsum.photos, placehold.co, …) |
+| Missing images | a page uses an image file that isn't on the site: `<img>`, `srcset`, video posters and inline backgrounds. Images on other sites aren't checked |
 | SEO descriptions | a page or post has no `seo.description` of its own |
 | Image alt text | an image has no `alt` attribute (`alt=""` counts as decorative) |
 | Internal links | a link goes to a page or file that doesn't exist |

@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import { spawnSync } from 'node:child_process'
 import { THEMES as THEME_REGISTRY, DEFAULT_THEME } from './src/themes/registry.js'
 
 const TEMPLATE_DIR = path.dirname(fileURLToPath(import.meta.url))
@@ -361,6 +362,17 @@ function copyTemplate(dest) {
   }})
 }
 
+// The commit this LodeStar folder is on, or null if its files don't match
+// one (a downloaded zip, or unsaved changes). `npm run update` compares the
+// site with it; without it, it works the commit out from the files.
+function templateCommit() {
+  const git = (...args) => spawnSync('git', args, { cwd: TEMPLATE_DIR, encoding: 'utf8' })
+  const top = git('rev-parse', '--show-toplevel')
+  if (top.status !== 0 || fs.realpathSync(top.stdout.trim()) !== fs.realpathSync(TEMPLATE_DIR)) return null
+  if (git('status', '--porcelain').stdout.trim()) return null
+  return git('rev-parse', 'HEAD').stdout.trim() || null
+}
+
 // ── Main ────────────────────────────────────────────────────
 async function main() {
   banner()
@@ -569,13 +581,15 @@ async function main() {
 
   // package.json: the site's own name and version. "lodestar" records which
   // LodeStar release the site was made from (the toolbox overview shows it,
-  // and future updates will start from it).
+  // and `npm run update` starts from it); "lodestarCommit" is the exact code.
   const pkgPath = path.join(dest, 'package.json')
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
   const lodestarVersion = pkg.lodestar || pkg.version
   pkg.name = projectName; delete pkg.description
   pkg.version = '0.1.0'
   pkg.lodestar = lodestarVersion
+  const commit = templateCommit()
+  if (commit) pkg.lodestarCommit = commit
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
 
   // client README
@@ -600,7 +614,7 @@ async function main() {
         `(\`title:\`, \`date:\` and \`description:\` in its frontmatter). \`draft: true\` or a future ` +
         `date keeps a post out of the build until it's published. Settings are in **src/config/pages/blog.js**.\n\n`
       : '') +
-    `## Build & deploy\n\n\`\`\`\nnpm run build          # outputs to /public\nnpm run publish:setup  # once: connect this site to its server\nnpm run publish        # build, launch check, upload\n\`\`\`\n\n` +
+    `## Build & deploy\n\n\`\`\`\nnpm run build          # outputs to /public\nnpm run publish:setup  # once: connect this site to its server\nnpm run publish        # build, launch check, upload\nnpm run update         # get the latest LodeStar release\n\`\`\`\n\n` +
     `\`npm run publish\` uploads /public over SSH (see **deploy/PUBLISHING.md**); the dev toolbox at /__tools has a Publish button too. ` +
     `Or upload /public yourself. For SPA routing, copy **deploy/.htaccess** (Apache/Bluehost) ` +
     `into the web root, or use the Nginx rule in **deploy/nginx.conf.txt** (Forge/Vultr).\n\n` +
