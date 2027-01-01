@@ -168,6 +168,18 @@ const attr = (tag, name) => {
   return m ? decode(m[1] ?? m[2] ?? m[3] ?? '') : null
 }
 
+// Addresses made after the build and served by the web server, so they aren't
+// pages or files while the check runs: a module's own feed (the podcast
+// module's `publish: { path }`). Only when package.json really makes it;
+// otherwise a link to it is broken, and should say so.
+export function servedLater(root, moduleDefaults = {}) {
+  let scripts = ''
+  try { scripts = Object.values(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts || {}).join('\n') } catch { /* no package.json */ }
+  return Object.entries(moduleDefaults)
+    .filter(([name, d]) => typeof d?.publish?.path === 'string' && scripts.includes(`${name}/publish.mjs`))
+    .map(([, d]) => '/' + d.publish.path.replace(/^\/+|\/+$/g, ''))
+}
+
 export function readBuiltPages(outDir, { siteUrl = '' } = {}) {
   const known = new Set(['/'])
   const htmlFiles = []

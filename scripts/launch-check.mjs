@@ -19,7 +19,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { loadEnv } from 'vite'
-import { staticRows, readBlog, readBuiltPages } from './launch-check/index.mjs'
+import { staticRows, readBlog, readBuiltPages, servedLater } from './launch-check/index.mjs'
 import { pageRows, skippedPageRows, sortRows, summarize } from './launch-check/rules.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
@@ -33,7 +33,7 @@ const C = process.stdout.isTTY && !json
   : { dim: '', b: '', g: '', y: '', red: '', r: '' }
 const log = (s = '') => process.stdout.write(s + '\n')
 
-const { site } = await import(pathToFileURL(path.join(ROOT, 'src/site.config.js')))
+const { site, moduleDefaults } = await import(pathToFileURL(path.join(ROOT, 'src/site.config.js')))
 const coreFile = path.join(ROOT, 'src/blog/core.js')
 const core = fs.existsSync(coreFile) ? await import(pathToFileURL(coreFile)) : null
 const e = loadEnv(mode, ROOT, 'VITE_')
@@ -42,6 +42,7 @@ const env = { siteUrl: (e.VITE_SITE_URL || '').trim().replace(/\/+$/, ''), robot
 const blog = readBlog({ root: ROOT, site, core })
 const rows = staticRows({ root: ROOT, site, env, blog })
 const built = readBuiltPages(path.join(ROOT, 'public'), { siteUrl: env.siteUrl })
+for (const p of servedLater(ROOT, moduleDefaults)) built?.known.add(p)
 if (built?.pages.length) rows.push(...pageRows(built.pages, { known: built.known }))
 else rows.push(...skippedPageRows(fs.existsSync(path.join(ROOT, '.lodestar-template'))
   ? 'Skipped: the template repo isn\'t prerendered. Runs on generated sites, and live in the toolbox.'
