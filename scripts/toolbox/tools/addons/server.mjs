@@ -26,7 +26,7 @@ const PACKS = [
     id: 'themes',
     title: 'Pro themes',
     repo: 'richtestani/lodestar-pro-themes',
-    text: 'Four themes that restyle every module, and the ten modules built for them.',
+    text: 'Themes that restyle every module, including two for podcasts, and the modules built for them.',
     folders: ['src/modules/pro-themes', 'src/themes/pro-themes'],
     next: 'Set theme in src/config/site.js to use one.',
   },
