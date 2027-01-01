@@ -105,6 +105,7 @@ function render() {
       p.installed ? h('dl', {},
         p.themes.length ? [h('dt', {}, 'Themes'), h('dd', {}, p.themes.join(', '))] : null,
         h('dt', {}, 'Modules'), h('dd', {}, p.modules.join(', ')),
+        p.tools.length ? [h('dt', {}, 'Toolbox tabs'), h('dd', {}, `${p.tools.join(', ')} (shown when the site uses the module)`)] : null,
         h('dt', {}, 'Folders'), h('dd', {}, h('code', {}, p.folders.join(', ')))) : null,
       m ? h('div', { class: `msg ${m.ok ? 'good' : 'bad'}`, role: 'status' }, m.text) : null)
   }))
@@ -125,7 +126,9 @@ async function install(p) {
   render()
   try {
     await LodestarTools.post('addons', 'install', { id: p.id })
-    messages[p.id] = { ok: true, text: `Done. ${p.next} Commit the new files when you're happy with them.` }
+    const restart = p.tools.length ? ' Restart npm run dev to get its updated toolbox tabs.' : ''
+    messages[p.id] = { ok: true, text: `Done. ${p.next} Commit the new files when you're happy with them.${restart}` }
+    parent.postMessage({ type: 'lodestar-tools:refresh' }, location.origin) // it may have brought new tabs
   } catch (err) { messages[p.id] = { ok: false, text: err.message } }
   working = null
   await load()

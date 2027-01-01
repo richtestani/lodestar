@@ -7,6 +7,19 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Added
+- **Packages can bring their own toolbox tabs.** A tab can show only on sites
+  that use its module. The Podcast and Tour dates tabs in lodestar-pro-modules
+  are the first. See README → Toolbox.
+- **Tools can add to a config list safely** (`ctx.config`): only the new text is
+  written, the file is checked before it's saved, and an addition can be undone
+  until it's committed.
+- Builds record when they were made (`import.meta.env.LODESTAR_BUILT_AT`), so a
+  module can hide scheduled things until the next publish.
+
+### Fixed
+- **The toolbox ran off the right edge** in a narrow window.
+
 ## [0.7.1] — 2027-01-01
 
 ### Changed
