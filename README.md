@@ -473,7 +473,9 @@ anything.
   and uncommitted or unpushed work.
 - **Live site:** whether it responds and how fast, days until the SSL
   certificate expires, and which commit it's running (from the
-  `version.json` each publish uploads), compared with your last publish.
+  `version.json` each publish uploads), compared with your last publish. The
+  address is `VITE_SITE_URL` in `.env.production`, which setup fills in; a `url`
+  in `publish.config.js` overrides it. Checks start once publishing is set up.
 - **Launch check:** the last run's result with its fails and warnings.
   **Run now** runs it here.
 - **Content:** pages, collection items, posts (with drafts and the next

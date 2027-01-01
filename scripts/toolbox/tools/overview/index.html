@@ -182,7 +182,14 @@ function drawLive(L) {
   const kids = [h('h2', {}, 'Live site')]
   const withUrl = S.publish.targets.filter((t) => t.url)
   if (!withUrl.length) {
-    kids.push(line('info', 'No live address set', h('span', {}, 'Add ', h('code', {}, 'url'), ' to a target in publish.config.js.')))
+    // The address from setup isn't checked until publishing is set up: an old
+    // site could still be answering there.
+    const address = S.site.address, host = address.replace(/^https?:\/\//, '')
+    const setup = h('span', {}, 'Publishing isn\'t set up yet. Run ', h('code', {}, 'npm run publish:setup'), ' in a terminal, and this card will check the live site.')
+    kids.push(!address ? line('info', 'No live address yet', h('span', {}, 'Set ', h('code', {}, 'VITE_SITE_URL'), ' in .env.production.'))
+      : S.publish.errors.length ? line('info', host, `Not checked: ${S.publish.file} has problems.`)
+      : !S.publish.configured ? line('info', host, setup)
+      : line('info', host, h('span', {}, `Not checked: ${S.publish.file} has no `, h('code', {}, 'production'), ' target.')))
     return $('live').replaceChildren(...kids)
   }
   if (!L) {
