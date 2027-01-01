@@ -5,6 +5,7 @@
 //
 // A page, however it was read:
 //   { route, title, images: [{ src, alt, decorative }],
+//     imageFiles: ['/assets/team-a1B2c3.webp', …],   // on this site only (see imagePath)
 //     links: ['/about', '/shop/mug#reviews', …],   // internal only
 //     placeholders: ['ph-wide-01', 'picsum.photos/seed/x/400/400', …] }
 // alt is null when the attribute is missing; decorative means
@@ -13,7 +14,7 @@
 
 // The order rows appear in, wherever they're shown
 export const ORDER = [
-  'site-url', 'robots', 'placeholders', 'descriptions', 'alt-text', 'links',
+  'site-url', 'robots', 'placeholders', 'missing-images', 'descriptions', 'alt-text', 'links',
   'contact-form', 'sample-posts', 'sample-contact', 'contrast',
 ]
 export const STATUS_RANK = { fail: 3, warn: 2, info: 1, pass: 0 }
@@ -39,6 +40,23 @@ export function normPath(p) {
   return s || '/'
 }
 
+// Every image a page loads: <img> src and srcset, <picture> sources, video
+// posters and inline CSS backgrounds. These two pull the URLs out of a
+// srcset and a style attribute.
+export const srcsetUrls = (v) => String(v || '').split(/,\s+/).map((c) => c.trim().split(/\s+/)[0]).filter(Boolean)
+export const styleUrls = (v) => [...String(v || '').matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"]*))\s*\)/gi)].map((m) => (m[1] ?? m[2] ?? m[3] ?? '').trim()).filter(Boolean)
+
+// An image URL as a path on this site, resolved the way a browser would from
+// the page it's on. null for data: URIs and images on other sites, which
+// aren't ours to check. origins: the addresses that count as this site.
+export function imagePath(src, pageUrl, origins) {
+  const s = String(src || '').trim()
+  if (!s || s.startsWith('#')) return null
+  let u
+  try { u = new URL(s, pageUrl) } catch { return null }
+  return /^https?:$/.test(u.protocol) && origins.includes(u.origin) ? u.pathname + u.search : null
+}
+
 const fileName = (src) => {
   const s = String(src || '').split('?')[0].split('#')[0]
   try { return decodeURIComponent(s.split('/').pop()) || s } catch { return s.split('/').pop() || s }
@@ -57,6 +75,22 @@ export function pageRows(pages, { known }) {
       ph.map((p) => ({ text: p.placeholders.join(', '), route: p.route })))
     // (bundled ph-… files and photos from placeholder services like picsum.photos)
     : row('placeholders', 'Placeholder images', 'pass', 'None in use.'))
+
+  // missing images (a file name with no match in src/assets/images/ goes
+  // into the page as is, and 404s)
+  const gone = []
+  const files = new Set()
+  for (const p of pages) {
+    for (const target of new Set((p.imageFiles || []).map(normPath))) {
+      files.add(target)
+      if (!known.has(target)) gone.push({ text: fileName(target), route: p.route })
+    }
+  }
+  const goneCount = new Set(gone.map((g) => g.text)).size
+  rows.push(gone.length
+    ? row('missing-images', 'Missing images', 'fail',
+      `${goneCount} image${goneCount === 1 ? " isn't" : "s aren't"} on the site, so visitors see a broken or blank image. Add the file to src/assets/images/, or fix its name (capitals count).`, gone)
+    : row('missing-images', 'Missing images', 'pass', files.size ? `${files.size} image file${files.size === 1 ? '' : 's'} in use, all found.` : 'No image files in use.'))
 
   // alt text
   const noAlt = []
@@ -99,6 +133,7 @@ export function pageRows(pages, { known }) {
 export function skippedPageRows(reason) {
   return [
     row('placeholders', 'Placeholder images', 'info', reason),
+    row('missing-images', 'Missing images', 'info', reason),
     row('alt-text', 'Image alt text', 'info', reason),
     row('links', 'Internal links', 'info', reason),
   ]

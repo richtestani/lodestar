@@ -6,7 +6,7 @@
 // ============================================================
 import fs from 'node:fs'
 import path from 'node:path'
-import { row, stockPlaceholders } from './rules.mjs'
+import { row, stockPlaceholders, imagePath, srcsetUrls, styleUrls } from './rules.mjs'
 import { rootTokens, checkPairs } from './contrast.mjs'
 import { themeFile as findTheme } from '../theme-files.mjs'
 
@@ -196,6 +196,14 @@ export function readBuiltPages(outDir, { siteUrl = '' } = {}) {
       src: attr(tag, 'src') || '', alt: attr(tag, 'alt'),
       decorative: attr(tag, 'aria-hidden') === 'true' || /^(presentation|none)$/i.test(attr(tag, 'role') || ''),
     }))
+    // resolved against a stand-in address when the site URL isn't set
+    const here = origin || 'http://site.invalid'
+    const imageFiles = [
+      ...images.map((i) => i.src),
+      ...[...body.matchAll(/<(?:img|source)\b[^>]*>/gi)].flatMap(([tag]) => srcsetUrls(attr(tag, 'srcset'))),
+      ...[...body.matchAll(/<video\b[^>]*>/gi)].map(([tag]) => attr(tag, 'poster')),
+      ...[...body.matchAll(/<[a-z][^>]*\sstyle\s*=[^>]*>/gi)].flatMap(([tag]) => styleUrls(attr(tag, 'style'))),
+    ].map((s) => imagePath(s, here + route.replace(/\/*$/, '/'), [here])).filter(Boolean)
     const links = []
     for (const [tag] of body.matchAll(/<a\b[^>]*>/gi)) {
       let href = attr(tag, 'href')
@@ -205,7 +213,7 @@ export function readBuiltPages(outDir, { siteUrl = '' } = {}) {
     }
     const placeholders = [...new Set([...html.matchAll(/\/assets\/(ph-[a-z]+-\d{2})-[\w-]+\.(?:webp|png|jpe?g|svg)/g)].map((m) => m[1]))].sort()
     placeholders.push(...stockPlaceholders(body))
-    pages.push({ route, title: decode(html.match(/<title>([^<]*)/i)?.[1] || ''), images, links, placeholders })
+    pages.push({ route, title: decode(html.match(/<title>([^<]*)/i)?.[1] || ''), images, imageFiles, links, placeholders })
   }
   return { pages, known }
 }

@@ -564,6 +564,7 @@ One pass/warn/fail row for each thing to sort out before a site goes live:
 | Site URL | `VITE_SITE_URL` in `.env.production` is empty, still example.com, or not https |
 | Search engines | production's `VITE_ROBOTS` says `noindex` |
 | Placeholder images | any page still shows a bundled `ph-…` image, or a photo from a placeholder service (picsum.photos, placehold.co, …) |
+| Missing images | a page uses an image file that isn't on the site: `<img>`, `srcset`, video posters and inline backgrounds. Images on other sites aren't checked |
 | SEO descriptions | a page or post has no `seo.description` of its own |
 | Image alt text | an image has no `alt` attribute (`alt=""` counts as decorative) |
 | Internal links | a link goes to a page or file that doesn't exist |

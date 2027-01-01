@@ -5,7 +5,7 @@
 // Used by the Launch check tool and by Publish (before you confirm).
 // Needs /__tools/client.js on the page.
 // ============================================================
-import { pageRows, sortRows, summarize, normPath, PLACEHOLDER_RE, stockPlaceholders } from './rules.mjs'
+import { pageRows, sortRows, summarize, normPath, PLACEHOLDER_RE, stockPlaceholders, imagePath, srcsetUrls, styleUrls } from './rules.mjs'
 
 function extract(f, route, placeholderMap) {
   const doc = f.contentDocument, win = f.contentWindow
@@ -13,6 +13,13 @@ function extract(f, route, placeholderMap) {
     src: img.currentSrc || img.getAttribute('src') || '', alt: img.getAttribute('alt'),
     decorative: img.getAttribute('aria-hidden') === 'true' || /^(presentation|none)$/i.test(img.getAttribute('role') || ''),
   }))
+  const all = (sel) => [...doc.body.querySelectorAll(sel)]
+  const imageFiles = [
+    ...all('img[src]').map((el) => el.getAttribute('src')),
+    ...all('img[srcset], source[srcset]').flatMap((el) => srcsetUrls(el.getAttribute('srcset'))),
+    ...all('video[poster]').map((el) => el.getAttribute('poster')),
+    ...all('[style*="url("]').flatMap((el) => styleUrls(el.getAttribute('style'))),
+  ].map((s) => imagePath(s, win.location.href, [location.origin])).filter(Boolean)
   const links = []
   for (const a of doc.body.querySelectorAll('a[href]')) {
     let u
@@ -25,7 +32,7 @@ function extract(f, route, placeholderMap) {
   for (const [url, name] of Object.entries(placeholderMap)) if (html.includes(url)) found.add(name)
   const main = doc.querySelector('main') || doc.body
   const words = ((main.innerText || '').match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length
-  return { route, title: doc.title, words, images, links, placeholders: [...[...found].sort(), ...stockPlaceholders(html)] }
+  return { route, title: doc.title, words, images, imageFiles, links, placeholders: [...[...found].sort(), ...stockPlaceholders(html)] }
 }
 
 function visit(f, route, placeholderMap) {
@@ -35,7 +42,7 @@ function visit(f, route, placeholderMap) {
       if (done) return
       done = true
       clearTimeout(quiet); clearTimeout(hard); obs?.disconnect()
-      try { resolve(extract(f, route, placeholderMap)) } catch (e) { resolve({ route, images: [], links: [], placeholders: [], error: e.message }) }
+      try { resolve(extract(f, route, placeholderMap)) } catch (e) { resolve({ route, images: [], imageFiles: [], links: [], placeholders: [], error: e.message }) }
     }
     f.onload = () => {
       // wait until the app has rendered: no DOM changes for 400ms (6s at most)
@@ -81,6 +88,10 @@ export async function runLaunchCheck({ onStatic, onProgress } = {}) {
   const unknownFiles = [...new Set(pages.flatMap((p) => p.links).map(normPath))]
     .filter((p) => !known.has(p) && /\.[a-z0-9]{2,5}$/i.test(p))
   for (const p of unknownFiles) if (await fileExists(p)) known.add(p)
+
+  // images: the dev server answers a missing file with the app's HTML, not a 404
+  const imageFiles = [...new Map(pages.flatMap((p) => p.imageFiles).map((u) => [normPath(u), u]))].filter(([p]) => !known.has(p))
+  await Promise.all(imageFiles.map(async ([p, url]) => { if (await fileExists(url)) known.add(p) }))
 
   const rows = sortRows([...S.rows, ...pageRows(pages, { known })])
   const summary = summarize(rows)
