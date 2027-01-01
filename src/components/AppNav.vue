@@ -42,6 +42,8 @@
       </li>
     </ul>
 
+    <NavExtras class="nav-end" />
+
     <div class="nav-scrim" :class="{ visible: menuOpen }" @click="close"></div>
   </nav>
 </template>
@@ -56,6 +58,7 @@ import { useRoute } from 'vue-router'
 import { site } from '@/site.config.js'
 import { useScrollSpy } from '@/composables/useScrollSpy.js'
 import { asset } from '@/composables/useAssets.js'
+import NavExtras from '@/components/NavExtras.vue'
 
 const brand     = site.brand
 const logoImage = brand.logoImage
@@ -180,6 +183,12 @@ onUnmounted(() => { document.body.style.overflow = '' })
 .nav-link-content { display: inline-flex; align-items: center; gap: 0.5em; }
 .nav-link-content.icon-right { flex-direction: row-reverse; }
 .nav-link-icon { width: 1.05em; height: 1.05em; object-fit: contain; flex-shrink: 0; }
+
+/* What a package adds (NavExtras): after the links, or beside the burger */
+#main-nav:has(> .nav-end) { justify-content: flex-end; }
+#main-nav:has(> .nav-end) .nav-logo { margin-right: auto; }
+.nav-end { order: 1; margin-left: 0.5rem; }
+.nav-burger { order: 2; }
 
 /* CENTERED: logo absolutely centered, links pushed right */
 .nav--centered .nav-logo { position: absolute; left: 50%; transform: translateX(-50%); }

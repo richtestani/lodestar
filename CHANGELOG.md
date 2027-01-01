@@ -7,6 +7,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Added
+- **Packages can add a build step and nav items.** `src/modules/pro*/vite.mjs`
+  adds Vite plugins, and `src/modules/pro*/nav.js` adds components to the nav
+  bar. The shop in lodestar-pro-modules uses both, to sign cart buttons and to
+  show the cart link. See README → Premium add-ons.
+
 ## [0.8.1] — 2027-01-01
 
 ### Fixed
