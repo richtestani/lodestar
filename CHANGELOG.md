@@ -7,7 +7,28 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [0.7.0] — 2027-01-01
+
+Sites can now be updated: `npm run update` brings any site made with 0.6.0 or
+newer up to the latest release without touching its content.
+
+### For existing sites
+- LodeStar now needs Node 22.12 or newer.
+- SVGs can't be imported as Vue components any more unless you install
+  vite-svg-loader yourself and add it to vite.config.js. SVG images are fine.
+- New option: `logo.hideOverHero` in src/config/nav.js. See README → Logo.
+- New module: `timeline`. See README → Timeline.
+- To put existing docs in the menu, add src/config/pages/docs.js with
+  `export const page = { slug: 'docs', name: 'Docs', view: 'docs' }` and
+  register it in src/config/index.js.
+
 ### Added
+- **`npm run update`** moves a site to the latest tagged release. It previews
+  the changes, warns about LodeStar files you've edited and merges or keeps
+  those edits, checks that the site builds, and makes one commit you can
+  revert. See README → Update a site.
+- **New sites record the exact commit** they were made from
+  (`"lodestarCommit"` in `package.json`) as well as the version.
 - **`timeline` module.** `basic` or `journey` (a year that rolls as you scroll,
   or a dial you drag through time), vertical or horizontal, contained or
   full-bleed. See README → Timeline; the template shows all eight at `/timeline`.
