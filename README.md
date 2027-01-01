@@ -463,6 +463,20 @@ tool's `server.mjs` API and `index.html` UI). To add a tool, make a folder
 like `tools/theme/` and add it to `TOOLS` in `index.mjs`. `GET` actions read;
 `POST` actions get the stricter checks.
 
+**Tabs from a package.** An installed package can bring its own: LodeStar picks
+up every `src/modules/pro*/tools/<name>/server.mjs`. It has the same shape as a
+built-in tool, plus an optional `when(ctx)` that decides whether the site gets
+the tab. The Podcast tab uses `when: (ctx) => ctx.config.uses('podcast')`, so it
+appears once the module is used and doesn't depend on the theme. After updating
+a package, restart `npm run dev` to load its new tabs.
+
+**Changing config from a tool.** `ctx.config` (`config-edit.mjs`) adds to a list
+or sets a value in a module's sitewide defaults. It follows imports and
+`...spread` to the file the value is written in and changes only that text. The
+new file is loaded and compared before it's saved, and a list put together by
+code is refused. `undoItem` only takes back what `addItem` added, until it's in
+a commit.
+
 #### Overview
 
 The page `/__tools` opens on: where this site stands, without crawling

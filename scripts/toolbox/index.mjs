@@ -7,6 +7,11 @@
 // toolbox/tools/ with a server.mjs (its API) and an index.html (its UI,
 // shown in a frame). Registering a tool = one import in TOOLS below.
 //
+// An installed package can bring tools too: every
+// src/modules/pro*/tools/<name>/server.mjs is picked up, and listed while
+// its `when(ctx)` says so (the podcast tab only shows on a site with a
+// podcast). They go through the same checks as the built-in ones.
+//
 // It exists only under `npm run dev`:
 //   • apply() keeps it out of `vite build` and `vite preview`
 //   • it switches itself off if NODE_ENV is production
@@ -20,6 +25,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { checkRequest } from './security.mjs'
+import { configEditor } from './config-edit.mjs'
 import overview from './tools/overview/server.mjs'
 import theme from './tools/theme/server.mjs'
 import seo from './tools/seo/server.mjs'
@@ -31,7 +37,7 @@ const ROUTE = '/__tools'
 const TOOLS = [overview, theme, addons, seo, launch, publish] // the first one is the landing page
 const MAX_BODY = 1024 * 1024
 
-const byId = Object.fromEntries(TOOLS.map((t) => [t.id, t]))
+const CORE_IDS = new Set(TOOLS.map((t) => t.id))
 const read = (url) => fs.readFileSync(url, 'utf8')
 
 export default function lodestarToolbox() {
@@ -57,6 +63,47 @@ export default function lodestarToolbox() {
   const log = (msg) => logger.info(`\x1b[2m[tools]\x1b[0m ${msg}`, { timestamp: true })
   // what every tool handler gets; server is Vite's dev server
   const ctx = { get root() { return root }, server: null, site, log }
+  ctx.config = configEditor(ctx)
+
+  // ---- tools that came with an installed package
+  const packCache = new Map() // server.mjs -> { mtime, tool, shown }
+  const validTool = (t) => t && /^[a-z0-9-]+$/.test(t.id || '') && !CORE_IDS.has(t.id) && t.title && t.icon && t.page instanceof URL && t.api
+  async function packTools() {
+    const modules = path.join(root, 'src/modules')
+    const dirs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() } catch { return [] } }
+    const files = dirs(modules).filter((d) => d === 'pro' || d.startsWith('pro-'))
+      .flatMap((d) => dirs(path.join(modules, d, 'tools')).map((t) => path.join(modules, d, 'tools', t, 'server.mjs')))
+      .filter((f) => fs.existsSync(f))
+    const out = []
+    for (const file of files) {
+      const mtime = fs.statSync(file).mtimeMs
+      let entry = packCache.get(file)
+      if (entry?.mtime !== mtime) {
+        entry = { mtime, tool: null, shown: true }
+        packCache.set(file, entry)
+        try {
+          const tool = (await import(pathToFileURL(file).href + `?t=${mtime}`)).default
+          if (validTool(tool)) entry.tool = tool
+          else log(`skipped ${path.relative(root, file)}: it needs an id of its own, title, icon, page and api`)
+        } catch (err) { log(`couldn't load ${path.relative(root, file)}: ${err.message}`) }
+      }
+      if (entry.tool && !out.some((e) => e.tool.id === entry.tool.id)) out.push(entry)
+    }
+    return out
+  }
+  async function findTool(id) {
+    return TOOLS.find((t) => t.id === id) || (await packTools()).find((e) => e.tool.id === id)?.tool
+  }
+  // the sidebar: Overview, the packages' tools, then the rest
+  async function listedTools() {
+    const extra = []
+    for (const entry of await packTools()) {
+      // a config that can't be read right now (half-typed) keeps the last answer
+      if (entry.tool.when) try { entry.shown = !!(await entry.tool.when(ctx)) } catch {}
+      if (entry.shown) extra.push(entry.tool)
+    }
+    return [TOOLS[0], ...extra, ...TOOLS.slice(1)]
+  }
 
   const send = (res, code, body, type = 'application/json') => {
     head(res, code, type)
@@ -90,7 +137,7 @@ export default function lodestarToolbox() {
     try { brand = (await site()).brand?.name || '' } catch {}
     const data = {
       brand,
-      tools: TOOLS.map(({ id, title, description, icon }) => ({ id, title, description, icon })),
+      tools: (await listedTools()).map(({ id, title, description, icon }) => ({ id, title, description, icon })),
     }
     // JSON inside <script>: escape < so no value can close the tag
     const json = JSON.stringify(data).replace(/</g, '\\u003c')
@@ -154,7 +201,7 @@ export default function lodestarToolbox() {
           if (url === ROUTE + '/ui.css') return send(res, 200, read(new URL('./ui.css', import.meta.url)), 'text/css; charset=utf-8')
 
           if (apiMatch) {
-            const handler = byId[apiMatch[1]]?.api[`${req.method} ${apiMatch[2]}`]
+            const handler = (await findTool(apiMatch[1]))?.api[`${req.method} ${apiMatch[2]}`]
             if (!handler) return send(res, 404, { error: 'no such tool action' })
             const body = mutating ? await readJson(req) : undefined
             const result = await handler(ctx, body)
@@ -170,12 +217,12 @@ export default function lodestarToolbox() {
           }
 
           const pageMatch = url.match(/^\/__tools\/([a-z0-9-]+)\/?$/)
-          const tool = pageMatch && byId[pageMatch[1]]
+          const tool = pageMatch && await findTool(pageMatch[1])
           if (tool && !mutating) return send(res, 200, read(tool.page), 'text/html; charset=utf-8')
 
           // a tool's own static files (only the ones it lists in `assets`)
           const assetMatch = url.match(/^\/__tools\/([a-z0-9-]+)\/([\w.-]+)$/)
-          const asset = assetMatch && !mutating && byId[assetMatch[1]]?.assets?.[assetMatch[2]]
+          const asset = assetMatch && !mutating && (await findTool(assetMatch[1]))?.assets?.[assetMatch[2]]
           if (asset) {
             const type = /\.m?js$/.test(assetMatch[2]) ? 'text/javascript' : /\.css$/.test(assetMatch[2]) ? 'text/css' : 'text/plain'
             return send(res, 200, read(asset), `${type}; charset=utf-8`)

@@ -59,6 +59,12 @@ export default function lodestarBlog() {
   return {
     name: 'lodestar-blog',
 
+    // When this build was made, for modules that hide scheduled things: the
+    // page then agrees with files written by the same build (a podcast feed).
+    // Undefined in dev, where "now" is the right answer.
+    config: (_config, { command }) => (command === 'build'
+      ? { define: { 'import.meta.env.LODESTAR_BUILT_AT': JSON.stringify(new Date().toISOString()) } } : undefined),
+
     async configResolved(config) {
       root = config.root
       contentDir = path.join(root, 'src/content')

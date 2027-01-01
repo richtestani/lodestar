@@ -66,13 +66,13 @@
   main iframe[hidden] { display: none; }
 
   @media (max-width: 760px) {
-    body, body.collapsed { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-    nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--ui-line); }
+    body, body.collapsed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    nav { flex-direction: row; min-width: 0; border-right: 0; border-bottom: 1px solid var(--ui-line); }
     .brand { border-bottom: 0; min-height: 0; padding: 8px 12px; }
     .brand div, .foot { display: none; }
     .view { border-bottom: 0; padding: 6px 0; }
     .view .ext { display: none; }
-    ul { display: flex; padding: 6px; overflow-x: auto; }
+    ul { display: flex; padding: 6px; overflow-x: auto; min-width: 0; }
   }
 </style>
 </head>
@@ -101,7 +101,8 @@
 <main id="frames"></main>
 
 <script>
-const { brand, tools } = JSON.parse(document.getElementById('tools-data').textContent)
+const { brand, tools: firstTools } = JSON.parse(document.getElementById('tools-data').textContent)
+let tools = []
 const $ = (id) => document.getElementById(id)
 const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } }
 
@@ -110,7 +111,7 @@ if (brand) document.title = `LodeStar tools · ${brand}`
 
 const buttons = {}
 const frames = {}
-for (const t of tools) {
+function button(t) {
   const li = document.createElement('li')
   const b = document.createElement('button')
   b.className = 'tool'
@@ -121,9 +122,28 @@ for (const t of tools) {
   b.append(label)
   b.addEventListener('click', () => { location.hash = t.id })
   li.append(b)
-  $('list').append(li)
-  buttons[t.id] = b
+  return b
 }
+// Draws the sidebar. Buttons already there are kept, with their badges.
+function list(next) {
+  for (const t of next) buttons[t.id] ??= button(t)
+  for (const id of Object.keys(buttons)) if (!next.some(t => t.id === id)) delete buttons[id]
+  tools = next
+  $('list').replaceChildren(...next.map(t => buttons[t.id].parentNode))
+}
+list(firstTools)
+
+// A package's tools come and go with the site: after an install, or once its
+// module is in use. Checked when you come back to this page.
+async function refresh() {
+  try {
+    const doc = new DOMParser().parseFromString(await (await fetch('/__tools/', { cache: 'no-store' })).text(), 'text/html')
+    const next = JSON.parse(doc.getElementById('tools-data').textContent).tools
+    if (next.map(t => t.id).join() !== tools.map(t => t.id).join()) list(next)
+  } catch {} // dev server stopped: keep what's there
+}
+addEventListener('focus', refresh)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
 
 // Each tool keeps its own frame once opened, so switching tools never
 // throws away unsaved work.
@@ -155,6 +175,7 @@ addEventListener('hashchange', () => show(location.hash.slice(1)))
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !Object.values(frames).some(f => f.contentWindow === e.source)) return
   const { type, tool, path, count } = e.data || {}
+  if (type === 'lodestar-tools:refresh') return refresh()
   if (!buttons[tool]) return
   if (type === 'lodestar-tools:open') {
     show(tool, typeof path === 'string' && path.startsWith('/') ? path : undefined)

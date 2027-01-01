@@ -72,6 +72,8 @@ function names(root, p) {
   })
   return {
     modules: [...list.matchAll(/['"]([\w-]+)['"]/g)].map((m) => m[1]),
+    tools: fs.existsSync(path.join(root, p.folders[0], 'tools'))
+      ? fs.readdirSync(path.join(root, p.folders[0], 'tools'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : [],
     themes: themes.filter((f) => f.endsWith('.css') && !f.endsWith('.rules.css')).map((f) => f.slice(0, -4)),
   }
 }
@@ -115,7 +117,7 @@ function state(ctx) {
         url: `https://github.com/${p.repo}`,
         installed, version: info?.version || null, commit: info?.commit || null, at: info?.installed || null,
         changed: installed ? changed(root, p, info?.commit) : [],
-        ...(installed ? names(root, p) : { modules: [], themes: [] }),
+        ...(installed ? names(root, p) : { modules: [], themes: [], tools: [] }),
       }
     }),
   }
