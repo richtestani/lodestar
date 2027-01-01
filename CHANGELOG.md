@@ -7,6 +7,8 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [0.9.0] — 2027-01-01
+
 ### Added
 - **Packages can add a build step and nav items.** `src/modules/pro*/vite.mjs`
   adds Vite plugins, and `src/modules/pro*/nav.js` adds components to the nav
