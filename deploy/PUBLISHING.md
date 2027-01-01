@@ -103,7 +103,7 @@ export default {
   production: {
     host: 'djj-server',                            // alias from ~/.ssh/config, or user@host
     path: '/home/forge/djjadvisory.com/public/',   // the site's web root on the server
-    url:  'https://djjadvisory.com',               // checked after each publish
+    url:  'https://djjadvisory.com',               // optional: without it, VITE_SITE_URL in .env.production
     // port: 2222,                                 // if SSH isn't on 22
     // exclude: ['uploads/'],                      // more server paths to leave alone
   },

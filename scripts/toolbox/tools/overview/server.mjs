@@ -16,7 +16,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import tls from 'node:tls'
 import { spawnSync } from 'node:child_process'
-import { loadConfig, gitState, lastPublishes, lastAttempts, CONFIG_FILE } from '../../../publish/config.mjs'
+import { siteAddress, loadConfig, gitState, lastPublishes, lastAttempts, CONFIG_FILE } from '../../../publish/config.mjs'
 import { readBlog } from '../../../launch-check/index.mjs'
 import { rootTokens } from '../../../launch-check/contrast.mjs'
 import { siteRoutes } from '../../routes.mjs'
@@ -101,7 +101,7 @@ async function state(ctx) {
   const theme = { name: site.theme, overrides: fs.existsSync(overrides) ? Object.keys(rootTokens(fs.readFileSync(overrides, 'utf8'))).length : 0 }
 
   return {
-    site: { name: site.brand?.name || pkg.name || '', version: pkg.version || null },
+    site: { name: site.brand?.name || pkg.name || '', version: pkg.version || null, address: siteAddress(root) },
     lodestar: { version: pkg.lodestar || null, template: fs.existsSync(path.join(root, '.lodestar-template')), changelog: latestChangelog(root) },
     git: g.repo ? { ...g, dirty: g.dirty.length, recent: lines(git(root, ['log', '--format=%h%x09%aI%x09%s', '-6'])).map((l) => l.split('\t')) } : { repo: false },
     publish: { configured: cfg.exists && !cfg.errors.length, file: CONFIG_FILE, errors: cfg.errors, targets },

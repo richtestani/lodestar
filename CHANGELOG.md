@@ -7,6 +7,18 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [0.7.1] — 2027-01-01
+
+### Changed
+- `npm run publish:setup` suggests the address you gave when you made the site,
+  and doesn't store it a second time.
+
+### Fixed
+- **The Overview said "No live address set"** for sites whose address was given
+  at setup. It only looked in `publish.config.js`. Production now uses
+  `VITE_SITE_URL` from `.env.production` unless that file has its own `url`, and
+  the card says when the real gap is that publishing isn't set up.
+
 ## [0.7.0] — 2027-01-01
 
 Sites can now be updated: `npm run update` brings any site made with 0.6.0 or

@@ -19,7 +19,7 @@ import path from 'node:path'
 import readline from 'node:readline'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { loadConfig, configSource, CONFIG_FILE, DEFAULT_EXCLUDE } from './publish/config.mjs'
+import { loadConfig, configSource, siteAddress, CONFIG_FILE, DEFAULT_EXCLUDE } from './publish/config.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const C = process.stdout.isTTY ? { dim: '\x1b[2m', b: '\x1b[1m', g: '\x1b[32m', y: '\x1b[33m', red: '\x1b[31m', c: '\x1b[36m', r: '\x1b[0m' } : { dim: '', b: '', g: '', y: '', red: '', c: '', r: '' }
@@ -76,10 +76,11 @@ if (!has('rsync')) { bad('rsync isn\'t installed. Mac: it comes with the system.
 const existing = await loadConfig(ROOT)
 if (existing.errors.length) note(`The current ${CONFIG_FILE} has problems; we'll write a fresh one:\n      ${existing.errors.join('\n      ')}`)
 const aliases = sshAliases()
+const address = siteAddress(ROOT) // given when the site was made
 
 async function askTarget(name, prev = {}) {
   log(`\n${C.b}${name}${C.r}`)
-  let url = (await ask('Live address of the site', prev.url || (name === 'production' ? 'https://' : ''))).replace(/\/+$/, '')
+  let url = (await ask('Live address of the site', prev.url || (name === 'production' ? address || 'https://' : ''))).replace(/\/+$/, '')
   let domain = ''
   try { domain = new URL(url).hostname } catch {}
   if (!domain) url = '' // left blank or not a URL: no live check after publishing
@@ -164,6 +165,11 @@ while (!allGood && await yes('Fixed it? Test again', true)) await tested()
 
 // ---- 4. write
 head(4, `Saving ${CONFIG_FILE}`)
+// Same address as .env.production: leave it out, so it's only kept in one place
+if (targets.production.url && targets.production.url === address) {
+  targets.production.url = ''
+  log(`  ${C.dim}The live address (${address}) comes from .env.production, so it isn't repeated here.${C.r}`)
+}
 const src = configSource(targets)
 log(src.split('\n').filter((l) => !l.startsWith('//')).map((l) => `  ${C.dim}${l}${C.r}`).join('\n'))
 if (await yes(existing.exists ? `Overwrite ${CONFIG_FILE}?` : `Write ${CONFIG_FILE}?`, true)) {

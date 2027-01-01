@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { loadEnv } from 'vite'
 
 export const CONFIG_FILE = 'publish.config.js'
 export const LOG_FILE = 'publish.log' // one JSON line per publish (ignored by git via *.log)
@@ -18,6 +19,16 @@ export const DEFAULT_EXCLUDE = ['.well-known/', '.htaccess']
 const SAFE_HOST = /^(?:[\w.-]+@)?[\w.-]+$/ // ssh alias, host, or user@host
 const SAFE_PATH = /^\/[\w.\/~+-]+$/
 const SAFE_NAME = /^[a-z][\w-]*$/i
+
+// The site's own address, from setup: VITE_SITE_URL in .env.production.
+// '' when it's missing, not a full URL, or still example.com.
+export function siteAddress(root) {
+  const url = (loadEnv('production', root, 'VITE_').VITE_SITE_URL || '').trim().replace(/\/+$/, '')
+  try {
+    const u = new URL(url)
+    return /^https?:$/.test(u.protocol) && !/(^|\.)example\.(com|org|net)$/i.test(u.hostname) ? url : ''
+  } catch { return '' }
+}
 
 // -> { file, exists, targets: { name: target }, errors: [] }
 export async function loadConfig(root) {
@@ -49,7 +60,7 @@ export async function loadConfig(root) {
     if (exclude.some((e) => !e || /[\n\r]/.test(e) || e.startsWith('-'))) { err('exclude entries should be plain paths'); continue }
     const mode = t.build || (name === 'staging' ? 'staging' : 'production')
     if (!['production', 'staging'].includes(mode)) { err('build should be "production" or "staging"'); continue }
-    out.targets[name] = { name, host, path: dir, port, url: String(t.url || '').trim().replace(/\/+$/, ''), exclude: [...new Set(exclude)], mode }
+    out.targets[name] = { name, host, path: dir, port, url: String(t.url || '').trim().replace(/\/+$/, '') || (name === 'production' ? siteAddress(root) : ''), exclude: [...new Set(exclude)], mode }
   }
   if (!Object.keys(out.targets).length && !out.errors.length) out.errors.push(`${CONFIG_FILE} has no targets.`)
   return out
@@ -72,7 +83,8 @@ export function configSource(targets) {
 //
 //   host     an alias from ~/.ssh/config, or user@host
 //   path     the site's web root on the server (gets an exact copy of public/)
-//   url      the live address, checked after each publish
+//   url      optional, the live address, checked after each publish
+//            (production uses VITE_SITE_URL in .env.production without it)
 //   port     optional, if SSH isn't on 22
 //   exclude  optional, more server paths --delete must leave alone
 //            (.well-known/ and .htaccess are always left alone)
