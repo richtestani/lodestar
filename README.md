@@ -802,6 +802,13 @@ under `src/modules/` and `src/themes/` or `src/components/`.
 folders (`pro` or `pro-*`) and use what they find. With nothing installed,
 everything behaves exactly like the base template.
 
+A package can also bring:
+- `vite.mjs`, a build step: `export default ({ root }) => [plugin]`.
+- `nav.js`, things for the nav bar: `export const navItems = [Component]`. They
+  show after the links, and beside the menu button on a phone.
+
+Restart `npm run dev` after installing or updating a package that has either.
+
 If a page or nav config references a premium module/style that isn't
 installed, `npm run build` fails with a clear message rather than shipping a
 page with a silently-missing section or a silently-downgraded nav.
