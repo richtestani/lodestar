@@ -363,7 +363,7 @@ async function validateModules(site, baseManifest) {
   for (const p of site.pages || []) {
     if (p.view !== 'collection') continue
     const items = p.items || []
-    if (!items.length) errors.push(`collection "${p.slug}" has no items — it'll build fine, but /${p.slug} will be an empty listing`)
+    if (!items.length) log(`${C.y}! collection "${p.slug}" has no items yet, so /${p.slug} is an empty list${C.r}`)
     const slugs = new Set()
     for (const item of items) {
       if (!item.slug) { errors.push(`collection "${p.slug}" has an item with no slug ("${item.name || '?'}") — every item needs a unique slug`); continue }
