@@ -17,3 +17,4 @@ export const BASE_MODULES = [
 ]
 
 export const BASE_NAV_STYLES = ['classic', 'centered', 'minimal']
+export const BASE_FOOTER_STYLES = ['columns', 'minimal']

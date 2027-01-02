@@ -99,11 +99,12 @@ routes.push({ path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundVi
 // In-page links (`/#services`) scroll to the element with that id, smoothly
 // unless the visitor prefers reduced motion, landing below the fixed header.
 // Back/forward restores the previous position; anything else starts at top.
+// A change to the query alone (a list's filters) stays where it is.
 // Coming from another page, the target may not be rendered yet, so this
 // waits up to ~1.5s for it before giving up and scrolling to the top.
 function scrollBehavior(to, from, savedPosition) {
   if (savedPosition) return savedPosition
-  if (!to.hash) return { top: 0 }
+  if (!to.hash) return to.path === from.path && to.fullPath !== from.fullPath && !from.hash ? false : { top: 0 }
 
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const behavior = reduce ? 'auto' : 'smooth'

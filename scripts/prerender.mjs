@@ -299,13 +299,19 @@ async function prerenderRoutes(routes, baseUrl) {
 // or silently fall back (nav) — the console.warn in the app only shows
 // up if someone happens to open devtools. Fail the build instead.
 async function validateModules(site, baseManifest) {
-  const { BASE_MODULES, BASE_NAV_STYLES } = baseManifest
+  const { BASE_MODULES, BASE_NAV_STYLES, BASE_FOOTER_STYLES } = baseManifest
   const errors = []
 
   const proManifests = proDirs(path.join(ROOT, 'src/modules'))
     .map((d) => path.join(d, 'manifest.js')).filter((f) => fs.existsSync(f))
   const PRO_MODULES = []
-  for (const f of proManifests) PRO_MODULES.push(...((await import(pathToFileURL(f))).PRO_MODULES || []))
+  const packHeaders = [], packFooters = []
+  for (const f of proManifests) {
+    const m = await import(pathToFileURL(f))
+    PRO_MODULES.push(...(m.PRO_MODULES || []))
+    packHeaders.push(...(m.PRO_HEADERS || []))
+    packFooters.push(...(m.PRO_FOOTERS || []))
+  }
 
   const usedModules = new Set()
   // a section's before/after slots hold section entries too
@@ -334,8 +340,12 @@ async function validateModules(site, baseManifest) {
   }
 
   const navStyle = site.nav?.style
-  if (navStyle && navStyle !== 'mega' && !BASE_NAV_STYLES.includes(navStyle)) {
-    errors.push(`nav.style "${navStyle}" isn't recognized — expected one of: ${BASE_NAV_STYLES.join(', ')}, mega`)
+  if (navStyle && ![...BASE_NAV_STYLES, 'mega', ...packHeaders].includes(navStyle)) {
+    errors.push(`nav.style "${navStyle}" isn't recognized — expected one of: ${[...BASE_NAV_STYLES, 'mega', ...packHeaders].join(', ')}`)
+  }
+  const footerStyle = site.footer?.style
+  if (footerStyle && ![...BASE_FOOTER_STYLES, ...packFooters].includes(footerStyle)) {
+    errors.push(`footer.style "${footerStyle}" isn't recognized — expected one of: ${[...BASE_FOOTER_STYLES, ...packFooters].join(', ')}`)
   }
   if (navStyle === 'mega' && !fs.existsSync(path.join(ROOT, 'src/components/pro/MegaNav.vue'))) {
     errors.push(`nav.style is "mega" but components/pro/MegaNav.vue isn't installed — install lodestar-pro-modules (see README), or use classic/centered/minimal`)
