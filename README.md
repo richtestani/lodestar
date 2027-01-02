@@ -807,6 +807,10 @@ A package can also bring:
 - `vite.mjs`, a build step: `export default ({ root }) => [plugin]`.
 - `nav.js`, things for the nav bar: `export const navItems = [Component]`. They
   show after the links, and beside the menu button on a phone.
+- `frame.js`, a header or footer of its own: `export const headers = { store: Component }`
+  and `footers`, used when `nav.style` or `footer.style` names one. List the
+  names in its `manifest.js` as `PRO_HEADERS` and `PRO_FOOTERS`, so the build
+  knows them.
 
 Restart `npm run dev` after installing or updating a package that has either.
 

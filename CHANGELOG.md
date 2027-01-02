@@ -7,6 +7,21 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [0.10.0] — 2027-01-01
+
+### Added
+- **Packages can bring a header and a footer**, chosen with `nav.style` and
+  `footer.style`. The DeNile store theme in lodestar-pro-themes uses both. A
+  `footer.style` that doesn't exist now stops the build, as `nav.style` does.
+
+### Changed
+- Changing only the query in an address, as a list's filters do, no longer jumps
+  to the top of the page.
+
+### Fixed
+- A collection with no items yet, such as a shop that was just set up, no longer
+  stops the build. It's a warning.
+
 ## [0.9.0] — 2027-01-01
 
 ### Added
