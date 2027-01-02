@@ -67,7 +67,7 @@ const props = defineProps({
   // Extra props threaded into every module in this list — e.g. a
   // collection's `items` on its index page, or one `item` on its detail
   // page (see CollectionView.vue / CollectionItemView.vue). A module
-  // only uses this if it declares a matching prop; harmless otherwise.
+  // only gets what it declares a matching prop for.
   context: { type: Object, default: () => ({}) },
   // True when rendering modules inside a RowLayout column — those aren't
   // page sections, so section-level wrappers (e.g. pro SectionMotion) skip them.
@@ -97,7 +97,10 @@ function moduleFor(name) {
 // (items/item) < the instance's own props in homeSections/sections —
 // the more specific one always wins.
 function propsFor(section) {
-  return { ...(moduleDefaults[section.module] || {}), ...props.context, ...(section.props || {}) }
+  // context a module has no prop for would end up as attributes in the HTML
+  const declared = moduleRegistry[section.module]?.props || {}
+  const context = Object.fromEntries(Object.entries(props.context).filter(([k]) => (Array.isArray(declared) ? declared.includes(k) : k in declared)))
+  return { ...(moduleDefaults[section.module] || {}), ...context, ...(section.props || {}) }
 }
 
 function slotItems(section, name) {

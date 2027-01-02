@@ -7,6 +7,20 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [0.11.0] — 2027-01-01
+
+### Added
+- **Categories for collections.** `categories: true` gives every category a page
+  of its own, like `/shop/shirts`, or a list sets their order, names, text and
+  addresses. For a shop, a team, a portfolio, or any other collection. See
+  README → Pages → collection.
+
+### Changed
+- **Builds are several times faster** on sites with many pages, because six are
+  written at once. `LODESTAR_PAGES_AT_ONCE=1` goes back to one at a time.
+- A module no longer gets leftovers from its page (`items="[object Object]"`) as
+  attributes in the HTML.
+
 ## [0.10.0] — 2027-01-01
 
 ### Added
