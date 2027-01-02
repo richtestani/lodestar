@@ -2,12 +2,13 @@
 // toolbox/routes.mjs — every route the site has, for tools that
 // visit pages (SEO review's page picker, Launch check's crawl).
 // Same rules as scripts/prerender.mjs: every page, one route per
-// collection item, blog post and Markdown doc. Drafts and scheduled
+// collection category and item, blog post and Markdown doc. Drafts and scheduled
 // posts render in dev, so they're listed too, with `hidden` set.
 // ============================================================
 import fs from 'node:fs'
 import path from 'node:path'
 import { servedLater } from '../launch-check/index.mjs'
+import { categoriesOf } from '../../src/collections/core.js'
 
 export async function siteRoutes(ctx) {
   const { site, moduleDefaults } = await ctx.server.ssrLoadModule('/src/site.config.js')
@@ -16,6 +17,7 @@ export async function siteRoutes(ctx) {
   for (const p of site.pages || []) {
     add(p.slug ? '/' + p.slug : '/', p.name || p.slug || 'Home')
     if (p.view === 'collection') {
+      for (const c of categoriesOf(p)) add(c.path, `${p.name} › ${c.name}`)
       for (const item of p.items || []) if (item.slug) add(`/${p.slug}/${item.slug}`, `${p.name} › ${item.name || item.slug}`)
     }
   }

@@ -11,6 +11,8 @@
 //                  CollectionItemView (one item, e.g. /shop/:itemSlug) —
 //                  two routes from one page entry. See config/pages/
 //                  for the shape (indexSections/itemSections/items).
+//                  With `categories`, one more per category
+//                  (/shop/shirts) — see collections/core.js.
 //   'blog'       → BlogView (index, e.g. /blog) + BlogPostView (one post,
 //                  e.g. /blog/:postSlug). Posts are .md files in
 //                  src/content/<folder>/ — see config/pages/blog.js.
@@ -35,6 +37,7 @@ import BlogView           from '@/views/BlogView.vue'
 import BlogPostView       from '@/views/BlogPostView.vue'
 import { posts as blogPosts } from 'virtual:lodestar-blog'
 import { folderFor } from '@/blog/core.js'
+import { categoriesOf, categorySeo } from '@/collections/core.js'
 import NotFoundView       from '@/views/NotFoundView.vue'
 import { docsRegistry } from '@/docs/registry'
 import DocLayout from '@/layouts/DocLayout.vue'
@@ -61,6 +64,10 @@ for (const page of site.pages) {
   const name = page.slug || 'home'
   if (page.view === 'collection') {
     routes.push({ path: '/' + page.slug, name, component: CollectionView, props: { page } })
+    // ahead of :itemSlug, and matched first because they're exact
+    for (const category of categoriesOf(page)) {
+      routes.push({ path: category.path, name: `${name}-category-${category.slug}`, component: CollectionView, props: { page, category }, meta: { seo: categorySeo(page, category) } })
+    }
     routes.push({
       path: '/' + page.slug + '/:itemSlug',
       name: name + '-item',
@@ -144,6 +151,7 @@ router.afterEach(to => {
     applyNotFoundSeo()
     return
   }
+  if (to.meta.seo) return applySeo(to.meta.seo) // a collection's category
   const routeName = String(to.name || '')
   const doc = docsRegistry.find(d => `doc-${d.slug}` === routeName)
   if (doc) {

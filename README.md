@@ -290,9 +290,30 @@ calendar: {
   list, whatever fits — no fixed "category" concept, and items don't need
   any new required field. Groups sort alphabetically by default; pass
   `groupOrder: [...]` to pin a specific order instead. Items missing the
-  field land in an "Other" group. This is purely how the listing displays
-  — the collection is still one route, one prerendered page; nothing about
-  routing, the sitemap, or validation changes based on grouping.
+  field land in an "Other" group. This is purely how the listing displays;
+  it adds no pages.
+
+  **Categories** give each group a page of its own, at `/shop/shirts`, with its
+  own title and place in the sitemap. They work for any collection:
+
+  ```js
+  categories: true,              // a page for every value of `category`, in the order they appear
+  categoryField: 'department',   // if your items use another field for it
+
+  categories: [                  // or a list, to set the order and the details
+    'Shirts',
+    { name: 'Knitwear', slug: 'knits', description: 'Warm things.', image: 'knits.jpg',
+      seo: { title: 'Knitwear', description: '…' } },
+  ],
+  ```
+
+  An item's `category` can be a list, to be in several. A category that isn't in
+  your list still gets a page, after the ones that are. Each page shows
+  `indexSections` with only its own items, or `categorySections` if you want
+  something different there. `collectionGrid` adds links between them
+  (`showCategories: false` leaves them out). Renaming a category changes its
+  address unless you give it a `slug`. A category and an item can't share an
+  address, and the build says so if they do.
 
 Nav links are derived from `pages`, so adding a page adds it to the nav — for
 a collection, that's just its index page (`/shop`); individual items were

@@ -3,11 +3,16 @@
     <div class="container">
       <div class="section-head is-center">
         <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
-        <RichText as="h2" class="h-title" :text="title" />
+        <RichText as="h2" class="h-title" :text="category ? category.name : title" />
+        <p v-if="category?.description">{{ category.description }}</p>
       </div>
+      <nav v-if="showCategories && categories.length > 1" class="cg-cats" :aria-label="`${collectionName || 'Page'} categories`">
+        <RouterLink :to="`/${collectionSlug}`" class="cg-cat" exact-active-class="is-on">{{ allLabel }}</RouterLink>
+        <RouterLink v-for="c in categories" :key="c.slug" :to="c.path" class="cg-cat" exact-active-class="is-on">{{ c.name }}</RouterLink>
+      </nav>
       <div :id="pager.id" class="cg-list">
       <div v-for="g in groups" :key="g.key ?? '_all'" class="cg-group">
-        <h3 v-if="g.key" class="cg-group-heading">{{ g.key }}</h3>
+        <h3 v-if="g.key" class="cg-group-heading"><RouterLink v-if="g.to" :to="g.to">{{ g.key }}</RouterLink><template v-else>{{ g.key }}</template></h3>
         <div class="cg-grid">
           <RouterLink
             v-for="it in g.items"
@@ -48,6 +53,11 @@ import RichText from '../components/prose/RichText.vue'
 // order instead (e.g. merchandising order rather than A–Z). Items
 // missing the field land in an "Other" group.
 //
+// Categories: when the collection has `categories` (see
+// collections/core.js), this shows links to them, and on a category's own
+// page its name and description in place of `title`. `showCategories:
+// false` leaves the links out.
+//
 // Long collections: set `pageSize` to split the list — `pagination`
 // picks numbered pages (default, ?page=2 in the URL), a "Load more"
 // button ('more') or endless scrolling ('endless'). With groupBy, each
@@ -62,6 +72,11 @@ const props = defineProps({
   title: { type: String, default: '' },
   items: { type: Array, default: () => [] },       // from context — see CollectionView.vue
   collectionSlug: { type: String, default: '' },    // from context
+  collectionName: { type: String, default: '' },    // from context
+  category: { type: Object, default: null },        // from context, on a category's page
+  categories: { type: Array, default: () => [] },   // from context
+  showCategories: { type: Boolean, default: true },
+  allLabel: { type: String, default: 'All' },       // the link back to everything
   groupBy: { type: String, default: '' },           // e.g. 'category', 'author' — a field name on your items
   groupOrder: { type: Array, default: () => [] },   // optional explicit order; default is alphabetical
   pageSize: { type: Number, default: 0 },           // items per page; 0 = show everything
@@ -74,7 +89,8 @@ const pager = usePagination(() => props.items, {
 })
 
 const groups = computed(() => {
-  if (!props.groupBy) return [{ key: null, items: pager.visible }]
+  // a category's own page is one group already
+  if (!props.groupBy || props.category) return [{ key: null, items: pager.visible }]
   const map = new Map()
   for (const it of pager.visible) {
     const key = it[props.groupBy] || 'Other'
@@ -85,11 +101,15 @@ const groups = computed(() => {
   keys = props.groupOrder.length
     ? [...props.groupOrder.filter(k => map.has(k)), ...keys.filter(k => !props.groupOrder.includes(k))]
     : keys.sort((a, b) => a.localeCompare(b))
-  return keys.map(key => ({ key, items: map.get(key) }))
+  return keys.map(key => ({ key, items: map.get(key), to: props.categories.find(c => c.name === key)?.path }))
 })
 </script>
 
 <style scoped>
+.cg-cats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 0 0 2rem; }
+.cg-cat { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border: 1px solid var(--border); border-radius: 99px; font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.cg-cat:hover { border-color: var(--primary); }
+.cg-cat.is-on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .cg-group + .cg-group { margin-top: 3rem; }
 .cg-group-heading { font-family: var(--font-body); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 1.25rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
 .cg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.75rem; }

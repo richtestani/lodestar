@@ -26,6 +26,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { proDirs } from './theme-files.mjs'
+import { categoriesOf, categoryProblems } from '../src/collections/core.js'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const OUT_DIR = path.join(ROOT, 'public')
@@ -260,19 +261,33 @@ async function prerenderRoutes(routes, baseUrl) {
   const placeholdersByPage = []
   const PLACEHOLDER = /\/assets\/(ph-[a-z]+-\d{2})-[\w-]+\.(?:webp|png|jpe?g|svg)/g
 
+  const order = new Map(routes.map((r, i) => [r === '/' ? '/' : r + '/', i]))
+  async function save(route) {
+    const label = route === '/' ? '/' : route + '/'
+    const html = await renderPage(baseUrl + route, label)
+    const used = [...new Set([...html.matchAll(PLACEHOLDER)].map(m => m[1]))].sort()
+    if (used.length) placeholdersByPage.push([label, used])
+    const outPath = route === '/'
+      ? path.join(OUT_DIR, 'index.html')
+      : path.join(OUT_DIR, route.replace(/^\//, ''), 'index.html')
+    fs.mkdirSync(path.dirname(outPath), { recursive: true })
+    fs.writeFileSync(outPath, HEAD_EXTRA && !html.includes(HEAD_EXTRA) ? html.replace('</head>', HEAD_EXTRA + '</head>') : html)
+    log(`${C.g}✓${C.r} ${label} ${C.dim}→ ${path.relative(ROOT, outPath)}${C.r}`)
+  }
+
   try {
-    for (const route of routes) {
-      const label = route === '/' ? '/' : route + '/'
-      const html = await renderPage(baseUrl + route, label)
-      const used = [...new Set([...html.matchAll(PLACEHOLDER)].map(m => m[1]))].sort()
-      if (used.length) placeholdersByPage.push([label, used])
-      const outPath = route === '/'
-        ? path.join(OUT_DIR, 'index.html')
-        : path.join(OUT_DIR, route.replace(/^\//, ''), 'index.html')
-      fs.mkdirSync(path.dirname(outPath), { recursive: true })
-      fs.writeFileSync(outPath, HEAD_EXTRA && !html.includes(HEAD_EXTRA) ? html.replace('</head>', HEAD_EXTRA + '</head>') : html)
-      log(`${C.g}✓${C.r} ${label} ${C.dim}→ ${path.relative(ROOT, outPath)}${C.r}`)
+    // Several pages at once: most of a page's time is spent waiting for it.
+    // A page that fails stops the rest, and the build.
+    const todo = [...routes]
+    let failed = null
+    const work = async () => {
+      while (todo.length && !failed) {
+        try { await save(todo.shift()) } catch (err) { failed ??= err }
+      }
     }
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, routes.length) }, work))
+    if (failed) throw failed
+    placeholdersByPage.sort((a, b) => order.get(a[0]) - order.get(b[0]))
 
     // 404.html: the app's Not Found page, rendered for a path no page
     // uses. Servers return it, with a 404 status, for any URL that isn't
@@ -292,6 +307,10 @@ async function prerenderRoutes(routes, baseUrl) {
   }
   return routes.length
 }
+
+// How many pages to write at a time: LODESTAR_PAGES_AT_ONCE=1 npm run build, if a
+// small server runs out of memory
+const AT_ONCE = Math.max(1, Number(process.env.LODESTAR_PAGES_AT_ONCE) || 6)
 
 // ── catch config/install mismatches before they ship ────────
 // A module or nav style referenced in site.config.js that isn't
@@ -364,6 +383,8 @@ async function validateModules(site, baseManifest) {
     if (p.view !== 'collection') continue
     const items = p.items || []
     if (!items.length) log(`${C.y}! collection "${p.slug}" has no items yet, so /${p.slug} is an empty list${C.r}`)
+    errors.push(...categoryProblems(p))
+    for (const c of categoriesOf(p)) if (!c.items.length) log(`${C.y}! ${c.path} has nothing in it yet${C.r}`)
     const slugs = new Set()
     for (const item of items) {
       if (!item.slug) { errors.push(`collection "${p.slug}" has an item with no slug ("${item.name || '?'}") — every item needs a unique slug`); continue }
@@ -433,7 +454,9 @@ async function main() {
   for (const p of site.pages) {
     if (p.view === 'docs') continue // added below, from the .md files
     rawRoutes.push(p.slug ? '/' + p.slug : '/')
-    if (p.view === 'collection') for (const item of p.items || []) if (item.slug) rawRoutes.push(`/${p.slug}/${item.slug}`)
+    if (p.view !== 'collection') continue
+    for (const c of categoriesOf(p)) rawRoutes.push(c.path)
+    for (const item of p.items || []) if (item.slug) rawRoutes.push(`/${p.slug}/${item.slug}`)
   }
   // Docs: one page per .md in src/content/docs/ (same rule the router's
   // src/docs/registry.js uses; that file needs Vite's import.meta.glob,
